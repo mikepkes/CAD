@@ -12,23 +12,12 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { Modal } from "./kit/Modal";
 import { useStore } from "../model/store";
 import { Button } from "./kit/primitives";
-import type { CutPart, PickTarget, SheetInfo, SheetViewInfo } from "../core/drawings";
-import { dimensionSvg, dimensionText, measureDimension, sectionLineSvg, type Feature2, type P2 } from "../core/drawingAnnotations";
+import type { PickTarget, SheetInfo, SheetViewInfo } from "../core/drawings";
+import { dimensionSvg, dimensionText, measureDimension, sectionLineSvg, type DrawingUnits, type Feature2, type P2 } from "../core/drawingAnnotations";
 import { TOOLS, dimensionCommand, nearestTarget, refsWanted, sameRef, sectionLine, toPaper, toView, viewAt, type DrawingTool } from "./drawingPick";
-import { saveBlob, sheetPdf } from "./pdf";
+import { CutListTable, DrawingDownloads, UnitsToggle } from "./DrawingActions";
 
-const download = (name: string, text: string, type: string) => {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const a = document.createElement("a");
-  a.href = url; a.download = name; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-};
-
-/** The cut list as CSV (one row per distinct part). */
-export function cutListCsv(parts: CutPart[]): string {
-  const q = (s: string) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
-  return ["part,qty,material,thickness_mm,width_mm,length_mm", ...parts.map((p) => [q(p.part), p.qty, q(p.material), p.thickness, p.width, p.length].join(","))].join("\n") + "\n";
-}
+export { cutListCsv } from "./DrawingActions";
 
 /** Highlights on the sheet (paper units). */
 const PICK = "#e8590c";
@@ -47,7 +36,7 @@ function featureSvg(f: Feature2, P: (p: P2) => P2, strong: boolean): string {
 interface Picking { tool: DrawingTool; view?: string; targets: PickTarget[]; points: P2[] }
 
 /** The sheet with its annotation layer: hover and picked highlights, and a preview of what the next click places. */
-function Sheet(p: { svg: string; sheet?: SheetInfo; picking: Picking | null; selected: string | null; onPick: (view: SheetViewInfo, at: P2, target: PickTarget | undefined) => void; onSelect: (id: string | null) => void }) {
+function Sheet(p: { svg: string; sheet?: SheetInfo; units?: DrawingUnits; picking: Picking | null; selected: string | null; onPick: (view: SheetViewInfo, at: P2, target: PickTarget | undefined) => void; onSelect: (id: string | null) => void }) {
   const overlay = useRef<SVGSVGElement>(null);
   const [hover, setHover] = useState<{ view: SheetViewInfo; at: P2; target?: PickTarget } | null>(null);
   const tool = p.picking?.tool;
@@ -91,7 +80,7 @@ function Sheet(p: { svg: string; sheet?: SheetInfo; picking: Picking | null; sel
       const cmd = dimensionCommand(tool, view.id, p.picking.targets, at);
       if (cmd) {
         const m = measureDimension(cmd.kind, p.picking.targets.map((t) => t.f), cmd.offset, 100, [0, 0]);
-        preview += m.ok ? dimensionSvg(m.geom, P, dimensionText(cmd.kind, m.geom.value), PICK) : "";
+        preview += m.ok ? dimensionSvg(m.geom, P, dimensionText(cmd.kind, m.geom.value, "", p.units), PICK) : "";
       }
     }
   }
@@ -128,7 +117,6 @@ export function DrawingView(p: { viewer?: boolean } = {}) {
   const close = useStore((s) => s.closeDrawing);
   const published = useStore((s) => !!s.session.doc.drawing);
   const drafting = useStore((s) => s.session.doc.drafting);
-  const [pdfBusy, setPdfBusy] = useState(false);
   const [picking, setPicking] = useState<Picking | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const ready = !!drawing && "svg" in drawing;
@@ -160,7 +148,7 @@ export function DrawingView(p: { viewer?: boolean } = {}) {
   });
 
   if (!drawing) return null;
-  const file = ready ? drawing.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "drawing" : "drawing";
+  const units: DrawingUnits = ready ? drawing.units ?? "mm" : "mm";
 
   const onPick = (view: SheetViewInfo, at: P2, target: PickTarget | undefined) => {
     if (!picking) return;
@@ -199,17 +187,8 @@ export function DrawingView(p: { viewer?: boolean } = {}) {
                 <input type="checkbox" checked={published} onChange={(e) => void useStore.getState().dispatch("drawing.publish", e.target.checked ? (ready ? { title: drawing.title } : {}) : { off: true })} /> Offer this drawing to people viewing the shared model
               </label>
             )}
-            {ready && (
-              <Button size="sm" accent disabled={pdfBusy} onClick={() => {
-                setPdfBusy(true);
-                sheetPdf(drawing.svg, drawing.title)
-                  .then((b) => { saveBlob(`${file}.pdf`, b); useStore.setState({ toast: { kind: "info", text: `Saved ${file}.pdf` } }); })
-                  .catch((e) => useStore.setState({ toast: { kind: "error", text: `PDF failed: ${(e as Error).message}` } }))
-                  .finally(() => setPdfBusy(false));
-              }}>{pdfBusy ? "Making PDF…" : "Download PDF"}</Button>
-            )}
-            {ready && <Button size="sm" onClick={() => download(`${file}.svg`, drawing.svg, "image/svg+xml")}>Download SVG</Button>}
-            {ready && <Button size="sm" onClick={() => download(`${file}-cut-list.csv`, cutListCsv(drawing.parts), "text/csv")}>Cut list (CSV)</Button>}
+            {ready && <UnitsToggle units={units} />}
+            {ready && <DrawingDownloads svg={drawing.svg} title={drawing.title} parts={drawing.parts} units={units} />}
           </span>
         }>
         {!ready ? (
@@ -230,19 +209,11 @@ export function DrawingView(p: { viewer?: boolean } = {}) {
                   <span className="drawing-hint k-dim">{toolHint}</span>
                 </div>
               )}
-              <Sheet svg={drawing.svg} sheet={sheet} picking={p.viewer ? null : picking} selected={selected} onPick={onPick} onSelect={p.viewer ? () => {} : setSelected} />
+              <Sheet svg={drawing.svg} sheet={sheet} units={units} picking={p.viewer ? null : picking} selected={selected} onPick={onPick} onSelect={p.viewer ? () => {} : setSelected} />
             </div>
             <div className="drawing-parts">
               <h3 className="k-label">Cut list</h3>
-              <table>
-                <thead><tr><th>Part</th><th>Qty</th><th>T × W × L (mm)</th></tr></thead>
-                <tbody>
-                  {drawing.parts.map((p, i) => (
-                    // the same part and material can come twice in different sizes (two Pins): the row's place keeps keys unique
-                    <tr key={`${i}:${p.part}:${p.material}`}><td>{p.part}<span className="k-dim"> · {p.material}</span></td><td>{p.qty}</td><td className="k-mono">{p.thickness} × {p.width} × {p.length}</td></tr>
-                  ))}
-                </tbody>
-              </table>
+              <CutListTable parts={drawing.parts} units={units} />
               {!p.viewer && annotations.length > 0 && (
                 <>
                   <h3 className="k-label">Annotations</h3>

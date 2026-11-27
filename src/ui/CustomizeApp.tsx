@@ -13,14 +13,16 @@ import { Viewport } from "./Viewport";
 import { useStore } from "../model/store";
 import { deserializeDocument } from "../core/persistence";
 import { editCommitter } from "./editCommitter";
-import { DrawingView } from "./DrawingView";
+import { PlansView } from "./PlansView";
+import { drawingFile } from "./DrawingActions";
+import { saveBlob, sheetPdf } from "./pdf";
 import { CreasePatternView } from "./CreasePatternView";
 import { Control, FlexureReadout, LoadingOverlay, LoadProblem, MotionBadge, SaveButton, modelTitle, viewerControls, type LoadFailure } from "./CustomizeControls";
 import { BuildProgress } from "./BuildProgress";
 import { Toast } from "./Toast";
 import { exampleUrl } from "../model/examples";
 import { getActiveScene } from "../viewport/sceneRef";
-import { applyLinkValues, linkDefaults, linkSearch } from "../model/customizeLink";
+import { applyLinkValues, linkDefaults, linkSearch, linkUnits, linkView, viewSearch, type ViewerView } from "../model/customizeLink";
 
 /** The canvas the controls cover: the card on the right (desktop), the sheet at the bottom (phone). */
 export function coveredBy(panel: DOMRect, view: { width: number; height: number }, phone: boolean): { right: number; bottom: number } {
@@ -51,14 +53,19 @@ export function CustomizeApp() {
   const shareModel = useStore((s) => s.shareModel);
   const doc = useStore((s) => s.session.doc);
   const hasDrawing = useStore((s) => !!s.session.doc.drawing);
-  const openDrawing = useStore((s) => s.openDrawing);
+  const drawingUnits = useStore((s) => s.drawingUnits);
+  const ownUnits = useStore((s) => s.session.doc.drawing?.units ?? "mm");
+  // what is on show: the 3D model, or the plans (?view=plans, so a link can open straight on them)
+  const [view, setView] = useState<ViewerView>(() => linkView(location.search));
+  const [pdfBusy, setPdfBusy] = useState(false);
   // a paper model (origami, a pop-up card): a built sheet with fold lines has a crease pattern to print
   const hasCrease = useStore((s) => Object.values(s.solids).some((b) => (b.sheet?.flat.folds.length ?? 0) > 0));
   const [crease, setCrease] = useState(false);
   const rev = useStore((s) => s.rev); // re-render as the model resolves
   const [state, setState] = useState<"loading" | "building" | "ready" | "error">("loading");
   const [failure, setFailure] = useState<LoadFailure | null>(null);
-  const [open, setOpen] = useState(true);
+  // on a phone the controls' sheet would cover half the plans: it starts folded there
+  const [open, setOpen] = useState(() => !(linkView(location.search) === "plans" && typeof matchMedia === "function" && matchMedia("(max-width: 720px)").matches));
   const req = useRef(requested());
   const panelRef = useRef<HTMLElement>(null);
   const framed = useRef(false);
@@ -106,6 +113,7 @@ export function CustomizeApp() {
         // the link's values go in before the first build
         defaults.current = linkDefaults(parsed);
         applyLinkValues(parsed, new URLSearchParams(location.search));
+        useStore.setState({ drawingUnits: linkUnits(location.search) }); // ?units=in / mm: the plans' units
         await kernel;
         setState("building");
         await loadDocument(parsed);
@@ -134,6 +142,45 @@ export function CustomizeApp() {
     if (search !== location.search) history.replaceState(history.state, "", `${location.pathname}${search}${location.hash}`);
   }, [state, rev, doc]);
 
+  // The view is part of the link. Switching pushes an entry, so Back returns to the other view; the drawing's
+  // units go in the link when they aren't the design's own.
+  const plans = view === "plans" && hasDrawing && state === "ready";
+  const hrefOf = (v: ViewerView) => `${location.pathname}${viewSearch(location.search, v)}${location.hash}`;
+  const go = (v: ViewerView) => {
+    if (v !== linkView(location.search)) history.pushState(history.state, "", hrefOf(v));
+    setView(v);
+    if (v === "plans" && matchMedia("(max-width: 720px)").matches) setOpen(false);
+  };
+  useEffect(() => {
+    const onPop = () => setView(linkView(location.search));
+    addEventListener("popstate", onPop);
+    return () => removeEventListener("popstate", onPop);
+  }, []);
+  useEffect(() => {
+    if (state !== "ready") return;
+    const search = viewSearch(location.search, linkView(location.search), drawingUnits && drawingUnits !== ownUnits ? drawingUnits : null);
+    if (search !== location.search) history.replaceState(history.state, "", `${location.pathname}${search}${location.hash}`);
+  }, [state, drawingUnits, ownUnits]);
+
+  /** The plans as a PDF, from either view: the sheet is drawn if it isn't open, in the units chosen. */
+  const downloadPlans = async () => {
+    setPdfBusy(true);
+    try {
+      committer.current.flush();
+      const st = useStore.getState();
+      const open = st.drawing && "svg" in st.drawing;
+      if (!open) await st.openDrawing();
+      const d = useStore.getState().drawing;
+      if (!open && !plans) useStore.getState().closeDrawing();
+      if (!d || !("svg" in d)) throw new Error("the drawing could not be made");
+      const file = `${drawingFile(d.title)}.pdf`;
+      saveBlob(file, await sheetPdf(d.svg, d.title));
+      useStore.setState({ toast: { kind: "info", text: `Saved ${file}` } });
+    } catch (e) {
+      useStore.setState({ toast: { kind: "error", text: `PDF failed: ${(e as Error).message}` } });
+    } finally { setPdfBusy(false); }
+  };
+
   // The camera centres on, and frames into, the part of the view the controls leave
   // uncovered — above the sheet on a phone, left of the card on a desktop.
   useEffect(() => {
@@ -160,8 +207,20 @@ export function CustomizeApp() {
 
   return (
     <div className="customize">
-      <Viewport label={`3D view of ${title}. Drag to turn it; pinch or scroll to zoom.`} />
-      <MotionBadge />
+      {/* the 3D view stays mounted under the plans (its scene is kept), out of the way of assistive technology */}
+      <div className="cz-stage" aria-hidden={plans || undefined}>
+        <Viewport label={`3D view of ${title}. Drag to turn it; pinch or scroll to zoom.`} />
+      </div>
+      {!plans && <MotionBadge />}
+      {plans && <PlansView title={title} />}
+      {state === "ready" && hasDrawing && (
+        <nav className="cz-views" aria-label="View">
+          {([["3d", "3D model"], ["plans", "Plans"]] as [ViewerView, string][]).map(([v, label]) => (
+            <a key={v} href={hrefOf(v)} className={v === (plans ? "plans" : "3d") ? "on" : ""} aria-current={v === (plans ? "plans" : "3d") ? "page" : undefined}
+              onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); go(v); }}>{label}</a>
+          ))}
+        </nav>
+      )}
       {state === "ready" && (
         <section ref={panelRef} className={`cz-panel ${open ? "" : "collapsed"}`} aria-labelledby="cz-title">
           {/* the whole head row toggles the sheet; the button is what a keyboard or screen reader uses */}
@@ -184,8 +243,8 @@ export function CustomizeApp() {
               {/* Save and the drawing stay in reach, outside the scrolling controls */}
               <div className="cz-foot">
                 {hasDrawing && (
-                  <button className="cz-drawing" title="The design's shop drawing: views, dimensions and the cut list, as a PDF" onClick={() => void openDrawing()}>
-                    ▤ Drawing (PDF)
+                  <button className="cz-drawing" disabled={pdfBusy} aria-busy={pdfBusy} title="The design's plans (its shop drawing: views, dimensions and the cut list) as a PDF, at the sizes set here" onClick={() => void downloadPlans()}>
+                    <span aria-hidden="true">▤ </span>{pdfBusy ? "Making the PDF…" : "Download plans (PDF)"}
                   </button>
                 )}
                 {hasCrease && (
@@ -199,7 +258,6 @@ export function CustomizeApp() {
           )}
         </section>
       )}
-      <DrawingView viewer />
       {crease && hasCrease && <CreasePatternView onClose={() => setCrease(false)} />}
       <Toast />
       {state === "ready" && <BuildProgress />}

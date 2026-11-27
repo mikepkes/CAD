@@ -92,7 +92,8 @@ Plus timeline / query / history tools:
   (`solid: true` closes a watertight set), `feature__thicken`
 - `feature__member` (weldment members along a layout sketch) and `cut_list`
   (grouped members, plus CSV)
-- the shop drawing: `shop_drawing { view?, near?, svg? }` reports its views,
+- the shop drawing: `shop_drawing { view?, near?, svg?, units?, pattern? }` (`units` mm or in; `pattern` adds the
+  full-size 1 : 1 pattern of a view, tiled over Letter or A4 sheets with registration marks) reports its views,
   each placed dimension's value (or why it is broken) and its sections and
   details; with `view` it lists the edges and corners there by topological
   name, with where each sits in the view (`near` sorts the closest first).

@@ -24,7 +24,7 @@ import { DRAWING_COMMANDS } from "./drawing";
 
 const PLANE_ENUM = ["XY", "XZ", "YZ"];
 /** A material's appearance fields, as material.create and material.update take them. */
-const MATERIAL_FIELDS = ["species", "finish", "color", "backColor", "roughness", "metalness", "ringScale", "grainContrast", "poreStrength", "texture", "textureScale", "textureAxis", "textureWrap", "layerHeight", "printAxis"] as const;
+const MATERIAL_FIELDS = ["species", "finish", "color", "backColor", "roughness", "metalness", "ringScale", "grainContrast", "poreStrength", "grainWaver", "texture", "textureScale", "textureAxis", "textureWrap", "layerHeight", "printAxis"] as const;
 
 // A point given either as coordinates (creates a new point) or a ref to an
 // existing point id (reuses it — which is how coincidence is expressed).
@@ -1122,7 +1122,7 @@ export const BUILTINS: CommandDef<any>[] = [
     title: "Create material",
     summary: "Define a material (wood / metal / plastic) assignable to components.",
     description:
-      "Adds a material to the document's appearance library. kind \"wood\" uses a procedural 3D grain shader driven by `species` (white-oak, red-oak, walnut, maple, hard-maple, cherry, southern-pine, mahogany, beech, ash) with optional ringScale/grainContrast/poreStrength overrides; \"metal\"/\"plastic\"/\"painted\" use PBR (color, roughness, metalness, finish); \"paper\" is matte and fibrous, with `backColor` on its other side (origami paper). Assign it with material.assign. Returns the material id.",
+      "Adds a material to the document's appearance library. kind \"wood\" uses a procedural 3D grain shader driven by `species` (white-oak, red-oak, walnut, maple, hard-maple, cherry, southern-pine, mahogany, beech, ash) with optional ringScale/grainContrast/poreStrength/grainWaver overrides; \"metal\"/\"plastic\"/\"painted\" use PBR (color, roughness, metalness, finish); \"paper\" is matte and fibrous, with `backColor` on its other side (origami paper). Assign it with material.assign. Returns the material id.",
     paramsSchema: {
       type: "object",
       required: ["name", "kind"],
@@ -1146,6 +1146,7 @@ export const BUILTINS: CommandDef<any>[] = [
         ringScale: { type: "number", exclusiveMinimum: 0, description: "wood: growth-ring spacing (mm)." },
         grainContrast: { type: "number", minimum: 0, maximum: 1 },
         poreStrength: { type: "number", minimum: 0, maximum: 1 },
+        grainWaver: { type: "number", minimum: 0, maximum: 4, description: "wood: how far the growth rings wander, × the default for sawn boards (1). Lower it (0.2) with a small ringScale for small, straight-grained stock: a handle, a pen, a spoon." },
         youngsModulus: { type: "number", exclusiveMinimum: 0, description: "Mechanical: Young's modulus (MPa), for flexure analysis." },
         allowableStrain: { type: "number", exclusiveMinimum: 0, description: "Mechanical: the peak strain a flexure may see in service (fraction, e.g. 0.08). Needs youngsModulus." },
       },
@@ -1176,20 +1177,21 @@ export const BUILTINS: CommandDef<any>[] = [
     type: "drawing.publish",
     title: "Publish drawing",
     summary: "Publish the design's shop drawing with it (or stop), so the viewer offers it as a PDF.",
-    description: "Marks the design as having a shop drawing (the third-angle sheet with dimensions and the cut list, made from the live geometry). The customize viewer then shows a Drawing button that swaps to the sheet and downloads it as a PDF. `title` heads the sheet (default the model's name); `off: true` withdraws it.",
+    description: "Marks the design as having a shop drawing (the third-angle sheet with dimensions and the cut list, made from the live geometry). The customize viewer then shows a Drawing button that swaps to the sheet and downloads it as a PDF. `title` heads the sheet (default the model's name); `units` \"mm\" (default) or \"in\" sets what its dimensions and cut list are written in (inches as fractions to 1/64 where they are one: 8 1/2, 5/16), which the person viewing can switch; `off: true` withdraws it.",
     paramsSchema: {
       type: "object",
       additionalProperties: false,
       properties: {
         title: { type: "string", description: "The sheet's title." },
+        units: { type: "string", enum: ["mm", "in"], description: "What the drawing's lengths are written in: millimetres (default) or inches." },
         off: { type: "boolean", description: "Withdraw the drawing." },
       },
     },
-    examples: [{ note: "Publish the shop drawing", params: { title: "Roubo workbench" } }],
-    apply(draft, p: { title?: string; off?: boolean }) {
+    examples: [{ note: "Publish the shop drawing", params: { title: "Roubo workbench" } }, { note: "A drawing in inches", params: { title: "Wooden tongs", units: "in" } }],
+    apply(draft, p: { title?: string; units?: "mm" | "in"; off?: boolean }) {
       if (p.off) { draft.drawing = undefined; return { message: "Drawing withdrawn" }; }
       const root = draft.components[draft.rootComponentId]?.name;
-      draft.drawing = { title: p.title?.trim() || (root && root !== "Root Component" ? root : "Shop drawing") };
+      draft.drawing = { title: p.title?.trim() || (root && root !== "Root Component" ? root : "Shop drawing"), ...(p.units === "in" ? { units: p.units } : {}) };
       return { message: `Drawing published: ${draft.drawing.title}` };
     },
   },
@@ -1216,6 +1218,7 @@ export const BUILTINS: CommandDef<any>[] = [
         ringScale: { type: "number", exclusiveMinimum: 0 },
         grainContrast: { type: "number", minimum: 0, maximum: 1 },
         poreStrength: { type: "number", minimum: 0, maximum: 1 },
+        grainWaver: { type: "number", minimum: 0, maximum: 4, description: "wood: how far the growth rings wander, × the default for sawn boards (1). Lower it (0.2) with a small ringScale for small, straight-grained stock: a handle, a pen, a spoon." },
         texture: { type: "string", enum: ["none", "stipple", "dimples", "knurl", "ribs", "hex"] },
         textureWrap: { type: "boolean" },
         textureScale: { type: "number", exclusiveMinimum: 0 },

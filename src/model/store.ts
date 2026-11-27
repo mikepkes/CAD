@@ -38,7 +38,8 @@ import { projectEdges } from "../core/geometry/project";
 import { resolveSketchPlane, makePlaneFromNormal, to2d } from "../geometry/plane";
 import { CadDocument } from "../core/document";
 import { serializeDocument, deserializeDocument } from "../core/persistence";
-import type { CutPart, SheetInfo } from "../core/drawings";
+import type { CutPart, SheetInfo, ShopDrawing } from "../core/drawings";
+import type { DrawingUnits } from "../core/drawingAnnotations";
 import { pickItems, sketchPickItems, type PickItem } from "./pickMenu";
 import { exampleTitle, exampleUrl } from "./examples";
 import { expressionProblem, parameterAssignment } from "../core/expressionCheck";
@@ -74,6 +75,8 @@ const MOTION_GHOST_KEY = "vibecad.motionGhost.v1";
 let rebuildInFlight: Promise<void> | null = null; // the running preview evaluate (its whole coalesced loop)
 let rebuildDirty = false;    // a newer rebuild was requested while one ran
 let buildToken = 0;          // the latest build started: measurements of an older one are stale
+/** A drawing's title: the published one, else the root component's own name. */
+const drawingTitle = (doc: CadDocument): string => doc.drawing?.title ?? (doc.components[doc.rootComponentId]?.name && doc.components[doc.rootComponentId].name !== "Root Component" ? doc.components[doc.rootComponentId].name : "Shop drawing");
 let drawingSeq = 0;          // the latest shop drawing asked for: an older one arriving late is dropped
 let rebuildRequested: Promise<void> | null = null; // the latest rebuildSolids call, from the moment it's made
 /** Resolves once no solid rebuild is running or asked for — including one requested a
@@ -437,7 +440,14 @@ export interface AppState {
   exportSolid: (format: "stl" | "step" | "3mf") => Promise<void>;
   /** The open shop drawing (third-angle sheet + cut list, and where its views are and what can be dimensioned
    *  on them), null when closed; `loading` while it is made. */
-  drawing: { svg: string; parts: CutPart[]; title: string; sheet?: SheetInfo } | { loading: true } | null;
+  drawing: { svg: string; parts: CutPart[]; title: string; sheet?: SheetInfo; units?: DrawingUnits } | { loading: true } | null;
+  /** The units the person chose for the drawing (US inches or metric), null for the design's own
+   *  (doc.drawing.units, else mm). A viewing choice: not saved with the model. */
+  drawingUnits: DrawingUnits | null;
+  /** Choose the drawing's units; an open drawing is redrawn in them. */
+  setDrawingUnits: (units: DrawingUnits) => void;
+  /** The full-size (1 : 1) pattern of a view, tiled over sheets of `paper` with registration marks. */
+  drawingPattern: (opts?: { view?: string; paper?: string }) => Promise<NonNullable<ShopDrawing["pattern"]>>;
   /** The long-press selection picker: everything under the cursor, nearest first; null when closed. */
   pickMenu: { screen: { x: number; y: number }; items: PickItem[] } | null;
   openPickMenu: (screen: { x: number; y: number }, hits: Parameters<typeof pickItems>[0]) => void;
@@ -447,7 +457,7 @@ export interface AppState {
   /** Act on a picker entry exactly as clicking that face (or plane) would, in whatever session is open. */
   choosePick: (item: PickItem) => void;
   /** Open the shop drawing; `refresh` redraws the open one in place (after a dimension or a section is placed). */
-  openDrawing: (opts?: { refresh?: boolean }) => Promise<void>;
+  openDrawing: (opts?: { refresh?: boolean; units?: DrawingUnits }) => Promise<void>;
   closeDrawing: () => void;
   /** The whole model as one print file, offered through the native share sheet
    *  on phones (Save to Files / AirDrop / another app) and downloaded elsewhere:
@@ -1616,19 +1626,29 @@ export const useStore = create<AppState>((set, get) => {
       else s.selectFace(item.point, item.normal, s.pickMenu?.screen ?? { x: 0, y: 0 }, item.bodyId);
     },
     drawing: null,
-    openDrawing: async (opts) => {
+    drawingUnits: null,
+    setDrawingUnits: (units) => { set({ drawingUnits: units }); void get().openDrawing({ refresh: true }); },
+    drawingPattern: async (opts) => {
       await get().ensureKernel();
       const doc = get().session.doc;
+      const r = await geometry.drawing(doc, { title: drawingTitle(doc), units: get().drawingUnits ?? doc.drawing?.units, pattern: opts ?? {} });
+      if (!r.pattern) throw new Error("there is nothing to make a pattern of");
+      return r.pattern;
+    },
+    openDrawing: async (opts) => {
+      await get().ensureKernel();
+      if (opts?.units) set({ drawingUnits: opts.units });
+      const doc = get().session.doc;
       if (!Object.keys(doc.features).length) { set({ toast: { kind: "info", text: "Nothing to draw yet: make a body first." } }); return; }
-      const title = doc.drawing?.title ?? (doc.components[doc.rootComponentId]?.name && doc.components[doc.rootComponentId].name !== "Root Component" ? doc.components[doc.rootComponentId].name : "Shop drawing");
+      const title = drawingTitle(doc);
       // a refresh keeps the sheet on screen until the new one is drawn; only the latest request lands
       const open = get().drawing;
       if (opts?.refresh && !open) return;
       const seq = ++drawingSeq;
       if (!(opts?.refresh && open && "svg" in open)) set({ drawing: { loading: true } });
       try {
-        const r = await geometry.drawing(doc, { title, units: "mm" });
-        if (get().drawing && seq === drawingSeq) set({ drawing: { ...r, title } }); // still open, and still the latest
+        const r = await geometry.drawing(doc, { title, units: get().drawingUnits ?? doc.drawing?.units });
+        if (get().drawing && seq === drawingSeq) set({ drawing: { svg: r.svg, parts: r.parts, sheet: r.sheet, units: r.units, title } }); // still open, and still the latest
       } catch (e) {
         if (seq === drawingSeq) set({ drawing: null, toast: { kind: "error", text: `Drawing failed: ${(e as Error).message}` } });
       }

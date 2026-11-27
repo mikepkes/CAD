@@ -1864,6 +1864,35 @@ body.side-resizing { cursor: col-resize; user-select: none; }
   padding: 9px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
 }
 .cz-drawing:hover { border-color: var(--accent); }
+.cz-drawing:disabled { cursor: progress; opacity: 0.85; }
+/* The viewer's two views, 3D and Plans: links (each view has its own address), top-left, over either. */
+.cz-stage { position: absolute; inset: 0; }
+.cz-views {
+  position: absolute; z-index: 6; top: 14px; left: 14px; display: flex; gap: 2px; padding: 3px;
+  background: color-mix(in srgb, var(--panel) 94%, transparent); border: 1px solid var(--line); border-radius: 10px;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: var(--shadow-float);
+}
+.cz-views a { padding: 7px 14px; border-radius: 7px; font-size: 13px; font-weight: 600; color: var(--text-dim); text-decoration: none; }
+.cz-views a:hover { color: var(--text); }
+.cz-views a.on { background: var(--cta); color: var(--on-cta); }
+.cz-views a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* The Plans page: the sheet in place of the model, beside the controls card. */
+.plans { position: absolute; inset: 0; z-index: 4; background: var(--bg); display: flex; flex-direction: column; gap: 10px; padding: 64px 330px 14px 14px; overflow: auto; }
+.plans-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.plans-title { margin: 0; font-size: 15px; font-weight: 650; color: var(--text); }
+.plans-actions, .drawing-downloads { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.drawing-pattern { display: inline-flex; align-items: center; gap: 4px; }
+.drawing-paper-size { width: auto; padding: 3px 6px; font-size: 12px; }
+.plans-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.plans-sheet { flex: none; width: 100%; max-width: calc((100vh - 150px) * 1120 / 790); aspect-ratio: 1120 / 790; background: var(--paper); box-shadow: 0 0 0 1px var(--paper-edge); border-radius: 6px; overflow: hidden; }
+.plans-sheet svg { display: block; width: 100%; height: 100%; }
+.plans-parts { flex: none; max-width: 560px; overflow: visible; }
+.plans-loading { flex: 1; display: flex; align-items: center; justify-content: center; }
+@media (max-width: 720px) {
+  .plans { padding: 60px 10px 96px; }
+  .plans-sheet { max-width: none; }
+  .cz-views { top: 8px; left: 8px; }
+}
 .drawing-publish { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-dim); cursor: pointer; }
 
 /* ---- configuration table (Parameters panel) ---- */

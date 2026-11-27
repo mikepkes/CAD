@@ -992,6 +992,8 @@ export interface Material {
   ringScale?: number;
   grainContrast?: number;
   poreStrength?: number;
+  /** wood: how far the growth rings wander, × the sawn-board default (1). */
+  grainWaver?: number;
   /** Mechanical properties, for flexures and other compliant analysis. */
   mechanical?: MechanicalProps;
 }
@@ -1142,7 +1144,7 @@ export interface CadDocument {
   // ---- derived state (a cache, always reproducible from `operations`) ----
   /** The design publishes its shop drawing (drawing.publish): the customize
    *  viewer then offers it, with a PDF download. */
-  drawing?: { title: string };
+  drawing?: { title: string; units?: "mm" | "in" };
   /** What has been added to the shop drawing by hand (drawing.addDimension, drawing.addSection,
    *  drawing.addDetail): placed dimensions, section and detail views. */
   drafting?: Drafting;

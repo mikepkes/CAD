@@ -72,3 +72,21 @@ describe("customize link", () => {
     expect(snapValue({ values: [1, 2, 4] }, "3")).toBeNull();
   });
 });
+
+describe("the viewer's view in the link", () => {
+  it("opens on the plans with ?view=plans, on the 3D model without", async () => {
+    const { linkView, linkUnits, viewSearch, RESERVED } = await import("../src/model/customizeLink");
+    expect(linkView("?mode=customize&example=tongs&view=plans")).toBe("plans");
+    expect(linkView("?mode=customize&example=tongs")).toBe("3d");
+    expect(linkView("?view=sideways")).toBe("3d");
+    expect(linkUnits("?units=in")).toBe("in");
+    expect(linkUnits("?units=cubits")).toBeNull();
+    // switching keeps the rest of the link (the model, the sliders' values)
+    expect(viewSearch("?mode=customize&example=tongs&length=10", "plans")).toBe("?mode=customize&example=tongs&length=10&view=plans");
+    expect(viewSearch("?mode=customize&example=tongs&length=10&view=plans", "3d")).toBe("?mode=customize&example=tongs&length=10");
+    expect(viewSearch("?example=tongs&view=plans", "plans", "mm")).toBe("?example=tongs&view=plans&units=mm");
+    expect(viewSearch("?example=tongs&view=plans&units=mm", "plans", null)).toBe("?example=tongs&view=plans");
+    // a parameter can't be called view or units
+    expect(RESERVED.has("view") && RESERVED.has("units")).toBe(true);
+  });
+});
