@@ -39,6 +39,8 @@ describe("drawing units", () => {
     const s = realSession();
     await s.dispatch("drawing.publish", { title: "Tongs", units: "in" });
     expect(s.doc.drawing).toEqual({ title: "Tongs", units: "in" });
+    await s.dispatch("drawing.publish", { title: "Tongs", units: "in", designer: " Keith Olive " });
+    expect(s.doc.drawing).toEqual({ title: "Tongs", units: "in", designer: "Keith Olive" }); // who designed it
     await s.dispatch("drawing.publish", { title: "Tongs", units: "mm" });
     expect(s.doc.drawing).toEqual({ title: "Tongs" });
     expect((await s.dispatch("drawing.publish", { units: "furlongs" })).ok).toBe(false);
@@ -54,6 +56,7 @@ describe("the full-size pattern", () => {
     expect(svg).toContain('width="279.4mm" height="215.9mm" viewBox="0 0 279.4 215.9"'); // a user unit is a millimetre
     expect(svg).toContain("Tongs · Front view · full size 1 : 1");
     expect(svg).toContain("One sheet");
+    expect(patternPages(rect(216, 25), { title: "Tongs", designer: "Keith <Olive>" }).pages[0].svg).toContain("Tongs · full size 1 : 1 · designed by Keith &lt;Olive&gt;");
     expect(svg).toContain("100 mm");
     expect(svg).toContain("3 in");
     expect(svg).not.toContain("data-reticle");

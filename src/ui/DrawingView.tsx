@@ -212,6 +212,7 @@ export function DrawingView(p: { viewer?: boolean } = {}) {
               <Sheet svg={drawing.svg} sheet={sheet} units={units} picking={p.viewer ? null : picking} selected={selected} onPick={onPick} onSelect={p.viewer ? () => {} : setSelected} />
             </div>
             <div className="drawing-parts">
+              {drawing.designer && <p className="k-dim">Designed by {drawing.designer}</p>}
               <h3 className="k-label">Cut list</h3>
               <CutListTable parts={drawing.parts} units={units} />
               {!p.viewer && annotations.length > 0 && (

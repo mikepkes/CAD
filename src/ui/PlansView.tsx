@@ -34,6 +34,7 @@ export function PlansView(p: { title: string }) {
     <main className="plans" aria-labelledby="plans-title">
       <header className="plans-head">
         <h2 className="plans-title" id="plans-title">{p.title}: plans</h2>
+        {ready && drawing.designer && <p className="plans-designer k-dim">Designed by {drawing.designer}</p>}
         {ready && (
           <div className="plans-actions">
             <UnitsToggle units={units} />

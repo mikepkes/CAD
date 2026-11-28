@@ -625,7 +625,8 @@ drawing can be sent on its own, and Back returns to the other view. The Plans
 page shows the sheet and the cut list, redrawn as the sliders move, in **US
 (inches, as fractions to 1/64) or metric** (`drawing.publish { units }` sets the
 design's own; the switch on the page overrides it and goes in the link as
-`&units=`). Its downloads are plain buttons: the sheet as a **PDF** (also on the
+`&units=`). `drawing.publish { designer }` credits the designer in the sheet's title
+block and on every pattern sheet. Its downloads are plain buttons: the sheet as a **PDF** (also on the
 controls card, from either view) or SVG, the cut list as CSV, and a **full-size
 pattern** PDF: the largest view at 1 : 1 on US Letter or A4, with a 100 mm and a
 3 in ruler on every sheet to check the printer didn't scale it. A view larger

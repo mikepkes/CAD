@@ -66,6 +66,7 @@ describe("wooden tongs (laminated sticks + filler, sawn to a pattern)", () => {
     expect(at0.values).toEqual(["3/4", "1 1/4", "5/16", "1/8", "3/4", "R3/8", "0.22", "1 1/4", "0.62", "0.44", "1/8"]);
     expect(at0.svg).toContain(">8 1/2<");                 // the overall length, drawn by the sheet
     expect(at0.svg).toContain("units in");
+    expect(at0.svg).toContain("Designed by Keith Olive"); // the designer, in the title block
     expect(at0.svg).toContain("this bar is 2 in when printed at 100 % on A4");
     expect(at0.svg).toContain("DETAIL A (2×)");
     expect(at0.svg).toContain("DETAIL B (2×)");
@@ -82,6 +83,7 @@ describe("wooden tongs (laminated sticks + filler, sawn to a pattern)", () => {
     expect(pattern.width).toBeCloseTo(215.9, 1);
     expect(pattern.pages[0].svg).toContain('width="279.4mm" height="215.9mm"');
     expect(pattern.pages[0].svg).toContain("outline 8 1/2 × 1.005 in");
+    expect(pattern.pages[0].svg).toContain("full size 1 : 1 · designed by Keith Olive");
     if (OUT) pattern.pages.forEach((pg, i) => writeFileSync(`${OUT}/tongs.pattern.${i + 1}.svg`, pg.svg));
     // a 12 in pair is longer than a sheet: two sheets, with registration marks in their overlap
     await s.dispatch("parameter.set", { name: "length", expression: "12" }); await s.recompute();

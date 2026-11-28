@@ -22,7 +22,7 @@ export const paperFor = (units: DrawingUnits): PaperId => (units === "in" ? "let
  *  sheets share, and the clear space kept round the outline. */
 export const PATTERN = { margin: 10, header: 14, footer: 17, overlap: 15, pad: 4 };
 
-export interface PatternOptions { title?: string; units?: DrawingUnits; paper?: PaperId; /** The view's name, for the heading. */ label?: string }
+export interface PatternOptions { title?: string; units?: DrawingUnits; paper?: PaperId; /** The view's name, for the heading. */ label?: string; /** Who designed it, credited on every sheet. */ designer?: string }
 export interface PatternPage { svg: string; /** The sheet, mm. */ w: number; h: number; row: number; col: number }
 export interface PatternLayout {
   paper: PaperId; landscape: boolean; cols: number; rows: number;
@@ -117,7 +117,7 @@ export function patternPages(segs: Seg[], opts: PatternOptions = {}): PatternSet
     o.push(`<rect x="0" y="0" width="${r2(pageW)}" height="${r2(pageH)}" fill="#ffffff"/>`);
     // heading: what it is, which sheet, and the map of the sheets
     const where = count > 1 ? `Sheet ${n} of ${count} (row ${row + 1}, column ${col + 1})` : "One sheet";
-    o.push(`<text x="${margin}" y="${margin + 4.5}" font-size="4.2" font-weight="bold" fill="#111">${esc(title)}${opts.label ? ` · ${esc(opts.label)} view` : ""} · full size 1 : 1</text>`);
+    o.push(`<text x="${margin}" y="${margin + 4.5}" font-size="4.2" font-weight="bold" fill="#111">${esc(title)}${opts.label ? ` · ${esc(opts.label)} view` : ""} · full size 1 : 1${opts.designer ? ` · designed by ${esc(opts.designer)}` : ""}</text>`);
     o.push(`<text x="${margin}" y="${margin + 10}" font-size="2.9" fill="#444">${where} · outline ${esc(size)} · print at 100 % (“Actual size”), not “Fit to page”</text>`);
     if (count > 1) {
       const cw = 5, ch = 3.6, mx = pageW - margin - cols * cw, my = margin;

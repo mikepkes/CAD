@@ -1880,6 +1880,7 @@ body.side-resizing { cursor: col-resize; user-select: none; }
 .plans { position: absolute; inset: 0; z-index: 4; background: var(--bg); display: flex; flex-direction: column; gap: 10px; padding: 64px 330px 14px 14px; overflow: auto; }
 .plans-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .plans-title { margin: 0; font-size: 15px; font-weight: 650; color: var(--text); }
+.plans-designer { margin: 0; font-size: 13px; }
 .plans-actions, .drawing-downloads { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .drawing-pattern { display: inline-flex; align-items: center; gap: 4px; }
 .drawing-paper-size { width: auto; padding: 3px 6px; font-size: 12px; }

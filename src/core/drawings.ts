@@ -124,7 +124,7 @@ export function fullSizePattern(doc: CadDocument, scope: Scope, opts: { title?: 
   const pick = views.find((v) => v.dir === opts.view && v.segs.length) ?? views.reduce((m, v) => (v.area > m.area ? v : m));
   const units = sheetUnits(doc, opts.units);
   const paper: PaperId | undefined = opts.paper === "letter" || opts.paper === "a4" ? opts.paper : undefined;
-  return { ...patternPages(pick.segs, { title: opts.title ?? doc.drawing?.title ?? "Pattern", units, label: pick.dir[0].toUpperCase() + pick.dir.slice(1), ...(paper ? { paper } : {}) }), view: pick.dir };
+  return { ...patternPages(pick.segs, { title: opts.title ?? doc.drawing?.title ?? "Pattern", units, label: pick.dir[0].toUpperCase() + pick.dir.slice(1), ...(doc.drawing?.designer ? { designer: doc.drawing.designer } : {}), ...(paper ? { paper } : {}) }), view: pick.dir };
 }
 
 interface Box2 { minU: number; minV: number; maxU: number; maxV: number; }
@@ -315,7 +315,7 @@ export interface DimensionStatus { id: string; view: string; kind: DimensionKind
  *  dimension's state. */
 export interface SheetInfo { views: SheetViewInfo[]; picks: Record<string, PickTarget[]>; dimensions: DimensionStatus[] }
 /** A shop drawing as the geometry backend returns it: the sheet, the cut list, and the sheet's annotation info. */
-export interface ShopDrawing { svg: string; parts: CutPart[]; sheet: SheetInfo; /** The units the sheet is written in. */ units?: DrawingUnits; pattern?: PatternSet & { view: ViewDir } }
+export interface ShopDrawing { /** Who the drawing credits as its designer. */ designer?: string; svg: string; parts: CutPart[]; sheet: SheetInfo; /** The units the sheet is written in. */ units?: DrawingUnits; pattern?: PatternSet & { view: ViewDir } }
 
 /** A view before it is placed. Detail views carry their base view's lines and caps, unclipped, and `clip`. */
 interface ViewDraft {
@@ -587,6 +587,7 @@ export function drawingSheet(doc: CadDocument, scope: Scope, opts: SheetOptions 
   const k = layout.scale / PAPER_PER_MM, ratio = (x: number) => String(+x.toFixed(x < 10 ? 1 : 0));
   const scaleText = Math.abs(k - 1) < 0.005 ? "1 : 1" : k < 1 ? `1 : ${ratio(1 / k)}` : `${ratio(k)} : 1`;
   parts.push(`<text x="${SHEET_W - M}" y="${M + 22}" text-anchor="end" font-size="11" fill="#555">Third-angle projection · units ${esc(units)} · scale ${scaleText} on A4 · generated from the parametric model</text>`);
+  if (doc.drawing?.designer) parts.push(`<text class="designer" x="${SHEET_W - M}" y="${M + 37}" text-anchor="end" font-size="11" fill="#111">Designed by ${esc(doc.drawing.designer)}</text>`);
   parts.push(printCheckSvg(M, M - 8, units));
   parts.push(`</svg>`);
   return { svg: parts.join("\n"), sheet: { views, picks, dimensions: statuses } };

@@ -14,7 +14,7 @@ afterEach(() => { act(() => useStore.setState({ drawing: null, drawingUnits: nul
 
 /** The page with a drawn sheet: opening it is stubbed (no kernel here) to put `units`' sheet in the store. */
 function show(units: "mm" | "in" = "in") {
-  const openDrawing = vi.fn(async () => { useStore.setState({ drawing: { svg: `<svg data-test="sheet-${useStore.getState().drawingUnits ?? units}"></svg>`, parts, title: "Wooden tongs", units: useStore.getState().drawingUnits ?? units } }); });
+  const openDrawing = vi.fn(async () => { useStore.setState({ drawing: { svg: `<svg data-test="sheet-${useStore.getState().drawingUnits ?? units}"></svg>`, parts, title: "Wooden tongs", units: useStore.getState().drawingUnits ?? units, designer: "Keith Olive" } }); });
   useStore.setState({ openDrawing });
   render(<PlansView title="Wooden tongs" />);
   return openDrawing;
@@ -26,6 +26,7 @@ describe("the viewer's plans page", () => {
     await waitFor(() => expect(document.querySelector("[data-test=sheet-in]")).toBeTruthy());
     expect(open).toHaveBeenCalled();
     expect(screen.getByRole("main", { name: "Wooden tongs: plans" })).toBeTruthy();
+    expect(screen.getByText("Designed by Keith Olive")).toBeTruthy();
     expect(screen.getByRole("img", { name: /Shop drawing of Wooden tongs.*inches/ })).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: "T × W × L (in)" })).toBeTruthy();
     expect(screen.getByText("1/8 × 3/4 × 1 5/8")).toBeTruthy();

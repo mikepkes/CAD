@@ -123,7 +123,7 @@ export async function buildTongs(s: CadSession): Promise<TongsIds> {
   const hid = await s.setVisibility(Object.keys(s.doc.sketches), false);
   if (!hid.ok) throw new Error(`hide sketches: ${hid.error}`);
 
-  await dis(s, "drawing.publish", { title: "Wooden tongs", units: "in" });
+  await dis(s, "drawing.publish", { title: "Wooden tongs", units: "in", designer: "Keith Olive" });
   await dis(s, "document.describe", { title: "Wooden tongs", description: "Spring tongs bandsawn from two laminated sticks with a filler glued between them at the handle. Sizes are in inches. Set them, then download the shop drawing." });
   return { legs: [upper.cmp, lower.cmp], filler: filler.cmp, bodies: { upper: upper.body, lower: lower.body, filler: filler.body }, pattern };
 }

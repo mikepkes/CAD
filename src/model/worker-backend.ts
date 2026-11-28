@@ -192,7 +192,7 @@ export class WorkerGeometryBackend implements GeometryBackend {
   }
   async drawing(doc: CadDocument, opts?: SheetOptions): Promise<ShopDrawing> {
     const r = await this.send({ kind: "drawing", doc, opts });
-    if (r.kind === "drawing") return { svg: r.svg, parts: r.parts, sheet: r.sheet, units: r.units, ...(r.pattern ? { pattern: r.pattern } : {}) };
+    if (r.kind === "drawing") return { svg: r.svg, parts: r.parts, sheet: r.sheet, units: r.units, ...(r.designer ? { designer: r.designer } : {}), ...(r.pattern ? { pattern: r.pattern } : {}) };
     throw new Error(r.kind === "error" ? r.message : "drawing failed");
   }
   async distance(doc: CadDocument, a: string, b: string): Promise<number> {

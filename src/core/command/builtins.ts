@@ -1177,21 +1177,22 @@ export const BUILTINS: CommandDef<any>[] = [
     type: "drawing.publish",
     title: "Publish drawing",
     summary: "Publish the design's shop drawing with it (or stop), so the viewer offers it as a PDF.",
-    description: "Marks the design as having a shop drawing (the third-angle sheet with dimensions and the cut list, made from the live geometry). The customize viewer then shows a Drawing button that swaps to the sheet and downloads it as a PDF. `title` heads the sheet (default the model's name); `units` \"mm\" (default) or \"in\" sets what its dimensions and cut list are written in (inches as fractions to 1/64 where they are one: 8 1/2, 5/16), which the person viewing can switch; `off: true` withdraws it.",
+    description: "Marks the design as having a shop drawing (the third-angle sheet with dimensions and the cut list, made from the live geometry). The customize viewer then shows a Drawing button that swaps to the sheet and downloads it as a PDF. `title` heads the sheet (default the model's name); `units` \"mm\" (default) or \"in\" sets what its dimensions and cut list are written in (inches as fractions to 1/64 where they are one: 8 1/2, 5/16), which the person viewing can switch; `designer` credits who designed it on the sheet and the full-size pattern; `off: true` withdraws it.",
     paramsSchema: {
       type: "object",
       additionalProperties: false,
       properties: {
         title: { type: "string", description: "The sheet's title." },
         units: { type: "string", enum: ["mm", "in"], description: "What the drawing's lengths are written in: millimetres (default) or inches." },
+        designer: { type: "string", description: "Who designed it, credited in the sheet's title block and on the full-size pattern (\"Designed by …\")." },
         off: { type: "boolean", description: "Withdraw the drawing." },
       },
     },
-    examples: [{ note: "Publish the shop drawing", params: { title: "Roubo workbench" } }, { note: "A drawing in inches", params: { title: "Wooden tongs", units: "in" } }],
-    apply(draft, p: { title?: string; units?: "mm" | "in"; off?: boolean }) {
+    examples: [{ note: "Publish the shop drawing", params: { title: "Roubo workbench" } }, { note: "A drawing in inches, crediting its designer", params: { title: "Wooden tongs", units: "in", designer: "Keith Olive" } }],
+    apply(draft, p: { title?: string; units?: "mm" | "in"; designer?: string; off?: boolean }) {
       if (p.off) { draft.drawing = undefined; return { message: "Drawing withdrawn" }; }
       const root = draft.components[draft.rootComponentId]?.name;
-      draft.drawing = { title: p.title?.trim() || (root && root !== "Root Component" ? root : "Shop drawing"), ...(p.units === "in" ? { units: p.units } : {}) };
+      draft.drawing = { title: p.title?.trim() || (root && root !== "Root Component" ? root : "Shop drawing"), ...(p.units === "in" ? { units: p.units } : {}), ...(p.designer?.trim() ? { designer: p.designer.trim() } : {}) };
       return { message: `Drawing published: ${draft.drawing.title}` };
     },
   },

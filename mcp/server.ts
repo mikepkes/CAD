@@ -474,6 +474,7 @@ export function createCadMcpServer(opts: PlaneGCSOptions = {}) {
         const out: Record<string, unknown> = {
           ok: true,
           units: d.units,
+          ...(d.designer ? { designer: d.designer } : {}),
           views: d.sheet.views.map((v) => ({ id: v.id, label: v.label, kind: v.kind, ...(v.base ? { base: v.base } : {}), scale: round6(v.scale) })),
           dimensions: d.sheet.dimensions,
           sections: doc.drafting?.sections ?? [],
