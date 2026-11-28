@@ -1177,22 +1177,27 @@ export const BUILTINS: CommandDef<any>[] = [
     type: "drawing.publish",
     title: "Publish drawing",
     summary: "Publish the design's shop drawing with it (or stop), so the viewer offers it as a PDF.",
-    description: "Marks the design as having a shop drawing (the third-angle sheet with dimensions and the cut list, made from the live geometry). The customize viewer then shows a Drawing button that swaps to the sheet and downloads it as a PDF. `title` heads the sheet (default the model's name); `units` \"mm\" (default) or \"in\" sets what its dimensions and cut list are written in (inches as fractions to 1/64 where they are one: 8 1/2, 5/16), which the person viewing can switch; `designer` credits who designed it on the sheet and the full-size pattern; `off: true` withdraws it.",
+    description: "Marks the design as having a shop drawing (the third-angle sheet with dimensions and the cut list, made from the live geometry). The customize viewer then shows a Drawing button that swaps to the sheet and downloads it as a PDF. `title` heads the sheet (default the model's name); `units` \"mm\" (default) or \"in\" sets what its dimensions and cut list are written in (inches as fractions to 1/64 where they are one: 8 1/2, 5/16), which the person viewing can switch; `round` rounds its lengths (`{ in: 64 }`: to the nearest 1/64 in); `designer` credits who designed it on the sheet and the full-size pattern; `off: true` withdraws it.",
     paramsSchema: {
       type: "object",
       additionalProperties: false,
       properties: {
         title: { type: "string", description: "The sheet's title." },
         units: { type: "string", enum: ["mm", "in"], description: "What the drawing's lengths are written in: millimetres (default) or inches." },
+        round: {
+          type: "object", additionalProperties: false,
+          description: "Round every length on the drawing (dimensions, the cut list, the pattern's stated size). `in`: a denominator, so 64 writes inches to the nearest 1/64 as fractions (0.22 → 7/32); `mm`: an increment, so 0.5 writes millimetres to the nearest half. Each applies when the drawing is shown in that unit; unset, lengths are written as they are.",
+          properties: { in: { type: "integer", enum: [2, 4, 8, 16, 32, 64, 128] }, mm: { type: "number", exclusiveMinimum: 0 } },
+        },
         designer: { type: "string", description: "Who designed it, credited in the sheet's title block and on the full-size pattern (\"Designed by …\")." },
         off: { type: "boolean", description: "Withdraw the drawing." },
       },
     },
-    examples: [{ note: "Publish the shop drawing", params: { title: "Roubo workbench" } }, { note: "A drawing in inches, crediting its designer", params: { title: "Wooden clip", units: "in", designer: "Keith Olive" } }],
-    apply(draft, p: { title?: string; units?: "mm" | "in"; designer?: string; off?: boolean }) {
+    examples: [{ note: "Publish the shop drawing", params: { title: "Roubo workbench" } }, { note: "A drawing in inches to the nearest 1/64, crediting its designer", params: { title: "Wooden clip", units: "in", round: { in: 64 }, designer: "Keith Olive" } }],
+    apply(draft, p: { title?: string; units?: "mm" | "in"; designer?: string; round?: { in?: number; mm?: number }; off?: boolean }) {
       if (p.off) { draft.drawing = undefined; return { message: "Drawing withdrawn" }; }
       const root = draft.components[draft.rootComponentId]?.name;
-      draft.drawing = { title: p.title?.trim() || (root && root !== "Root Component" ? root : "Shop drawing"), ...(p.units === "in" ? { units: p.units } : {}), ...(p.designer?.trim() ? { designer: p.designer.trim() } : {}) };
+      draft.drawing = { title: p.title?.trim() || (root && root !== "Root Component" ? root : "Shop drawing"), ...(p.units === "in" ? { units: p.units } : {}), ...(p.designer?.trim() ? { designer: p.designer.trim() } : {}), ...(p.round && (p.round.in || p.round.mm) ? { round: { ...(p.round.in ? { in: p.round.in } : {}), ...(p.round.mm ? { mm: p.round.mm } : {}) } } : {}) };
       return { message: `Drawing published: ${draft.drawing.title}` };
     },
   },

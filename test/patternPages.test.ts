@@ -35,6 +35,28 @@ describe("drawing units", () => {
     expect(paperFor("in")).toBe("letter");
     expect(paperFor("mm")).toBe("a4");
   });
+  it("rounds to what the drawing asks: inches to the nearest 1/n as fractions, mm to an increment", async () => {
+    const { roundText } = await import("../src/core/drawingAnnotations");
+    expect(inchText(5.588, 64)).toBe("7/32");     // 0.22 in
+    expect(inchText(11.176, 64)).toBe("7/16");    // 0.44
+    expect(inchText(25.527, 64)).toBe("1");       // 1.005
+    expect(inchText(215.767, 64)).toBe("8 1/2");
+    expect(inchText(5.588, 16)).toBe("1/4");
+    expect(inchText(0.1, 64)).toBe("0");
+    expect(lengthText(5.588, "in", { in: 64 })).toBe("7/32");
+    expect(lengthText(5.588, "in", { mm: 0.5 })).toBe("0.22");   // the mm rounding doesn't touch inches
+    expect(lengthText(41.275, "mm", { mm: 0.5 })).toBe("41.5");
+    expect(lengthText(41.275, "mm", { mm: 1 })).toBe("41");
+    expect(lengthText(41.275, "mm", { in: 64 })).toBe("41.3");
+    expect(dimensionText("radius", 9.4, "", "in", { in: 8 })).toBe("R3/8");
+    expect(dimensionText("angle", 28.13, "", "in", { in: 64 })).toBe("28.1°");
+    expect(roundText("in", { in: 64 })).toBe("1/64 in");
+    expect(roundText("mm", { in: 64 })).toBeUndefined();
+    const s = realSession();
+    await s.dispatch("drawing.publish", { title: "Clip", units: "in", round: { in: 64 } });
+    expect(s.doc.drawing).toEqual({ title: "Clip", units: "in", round: { in: 64 } });
+    expect((await s.dispatch("drawing.publish", { round: { in: 7 } })).ok).toBe(false);
+  });
   it("is published with the drawing: drawing.publish { units }", async () => {
     const s = realSession();
     await s.dispatch("drawing.publish", { title: "Clip", units: "in" });

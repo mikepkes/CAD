@@ -123,7 +123,8 @@ export async function buildClip(s: CadSession): Promise<ClipIds> {
   const hid = await s.setVisibility(Object.keys(s.doc.sketches), false);
   if (!hid.ok) throw new Error(`hide sketches: ${hid.error}`);
 
-  await dis(s, "drawing.publish", { title: "Wooden clip", units: "in", designer: "Keith Olive" });
+  // in inches, every length to the nearest 1/64, as a shop rule reads
+  await dis(s, "drawing.publish", { title: "Wooden clip", units: "in", round: { in: 64 }, designer: "Keith Olive" });
   await dis(s, "document.describe", { title: "Wooden clip", description: "A one-piece spring clip: two laminated sticks with a filler glued between them at one end, bandsawn to a pattern. The legs spring apart to slip over what it holds. Sizes are in inches. Set them, then open the plans." });
   return { legs: [upper.cmp, lower.cmp], filler: filler.cmp, bodies: { upper: upper.body, lower: lower.body, filler: filler.body }, pattern };
 }

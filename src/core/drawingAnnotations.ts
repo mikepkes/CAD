@@ -214,29 +214,46 @@ export function measureDimension(kind: DimensionKind, fs: Feature2[], offset: Vi
 export type DrawingUnits = "mm" | "in";
 export const drawingUnits = (u: unknown): DrawingUnits => (u === "in" ? "in" : "mm");
 
-/** A length in inches: a fraction to the nearest 1/64 when it is one to a thousandth ("8 1/2", "5/16"), else three decimals ("0.22"). */
-export function inchText(mm: number): string {
-  const v = Math.abs(mm) / 25.4, n = Math.round(v * 64), sign = mm < 0 && v > 0.0005 ? "-" : "";
-  if (Math.abs(v - n / 64) > 0.001) return sign + String(+v.toFixed(3));
-  const whole = Math.floor(n / 64), rem = n % 64;
-  if (!rem) return sign + String(whole);
-  let a = rem, b = 64;
+/** What a drawing's lengths are rounded to, per unit system: `in` a denominator (64: the nearest 1/64 in, always
+ *  written as a fraction), `mm` an increment (0.5: the nearest half millimetre). Unset, a length is written as it
+ *  is: mm to 0.1, inches as a fraction only where they are one. */
+export interface DrawingRound { in?: number; mm?: number }
+/** The rounding in words, for the sheet: "1/64 in", "0.5 mm"; undefined when the units have none. */
+export const roundText = (units: DrawingUnits, round?: DrawingRound): string | undefined =>
+  units === "in" ? (round?.in ? `1/${round.in} in` : undefined) : round?.mm ? `${round.mm} mm` : undefined;
+
+/** A whole number of 1/`den` as a mixed fraction in lowest terms: "8 1/2", "5/16", "1". */
+function fractionText(n: number, den: number): string {
+  const whole = Math.floor(n / den), rem = n % den;
+  if (!rem) return String(whole);
+  let a = rem, b = den;
   while (b) [a, b] = [b, a % b];
-  const frac = `${rem / a}/${64 / a}`;
-  return sign + (whole ? `${whole} ${frac}` : frac);
+  const frac = `${rem / a}/${den / a}`;
+  return whole ? `${whole} ${frac}` : frac;
 }
 
-/** A length (mm) as a drawing in `units` writes it: to 0.1 mm, or inches (inchText). */
-export function lengthText(mm: number, units: DrawingUnits = "mm"): string {
-  if (units === "in") return inchText(mm);
-  const r = Math.round(mm * 10) / 10;
+/** A length in inches: a fraction to the nearest 1/64 when it is one to a thousandth ("8 1/2", "5/16"), else three
+ *  decimals ("0.22"). With `den`, rounded to the nearest 1/den and always a fraction ("7/32"). */
+export function inchText(mm: number, den?: number): string {
+  const v = Math.abs(mm) / 25.4;
+  if (den && den > 0) { const n = Math.round(v * den); return (mm < 0 && n ? "-" : "") + fractionText(n, den); }
+  const n = Math.round(v * 64), sign = mm < 0 && v > 0.0005 ? "-" : "";
+  if (Math.abs(v - n / 64) > 0.001) return sign + String(+v.toFixed(3));
+  return sign + fractionText(n, 64);
+}
+
+/** A length (mm) as a drawing in `units` writes it: to 0.1 mm, or inches (inchText); rounded as `round` says. */
+export function lengthText(mm: number, units: DrawingUnits = "mm", round?: DrawingRound): string {
+  if (units === "in") return inchText(mm, round?.in);
+  const step = round?.mm && round.mm > 0 ? round.mm : 0.1;
+  const r = +(Math.round(mm / step) * step).toFixed(6);
   return Object.is(r, -0) ? "0" : String(r);
 }
 
 /** A dimension's text: "1700", "R12.5", "Ø32", "45°" (to 0.1); in inches "8 1/2", "R3/8". */
-export function dimensionText(kind: DimensionKind, value: number, prefix = "", units: DrawingUnits = "mm"): string {
+export function dimensionText(kind: DimensionKind, value: number, prefix = "", units: DrawingUnits = "mm", round?: DrawingRound): string {
   const r = Math.round(value * 10) / 10;
-  const n = kind === "angle" ? (Object.is(r, -0) ? "0" : String(r)) : lengthText(value, units);
+  const n = kind === "angle" ? (Object.is(r, -0) ? "0" : String(r)) : lengthText(value, units, round);
   return prefix + (kind === "radius" ? `R${n}` : kind === "diameter" ? `Ø${n}` : kind === "angle" ? `${n}°` : n);
 }
 

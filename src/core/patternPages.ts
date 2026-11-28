@@ -7,7 +7,7 @@
 //
 // Pure: view segments in, one SVG per sheet out, each in millimetres (its width and
 // height attributes are the paper's), so it prints at size from any SVG renderer.
-import { lengthText, type DrawingUnits, type P2, type Seg } from "./drawingAnnotations";
+import { lengthText, type DrawingRound, type DrawingUnits, type P2, type Seg } from "./drawingAnnotations";
 
 export type PaperId = "letter" | "a4";
 /** Paper sizes, portrait, in mm. */
@@ -22,7 +22,7 @@ export const paperFor = (units: DrawingUnits): PaperId => (units === "in" ? "let
  *  sheets share, and the clear space kept round the outline. */
 export const PATTERN = { margin: 10, header: 14, footer: 17, overlap: 15, pad: 4 };
 
-export interface PatternOptions { title?: string; units?: DrawingUnits; paper?: PaperId; /** The view's name, for the heading. */ label?: string; /** Who designed it, credited on every sheet. */ designer?: string }
+export interface PatternOptions { title?: string; units?: DrawingUnits; paper?: PaperId; /** The view's name, for the heading. */ label?: string; /** Who designed it, credited on every sheet. */ designer?: string; /** What the stated size is rounded to. */ round?: DrawingRound }
 export interface PatternPage { svg: string; /** The sheet, mm. */ w: number; h: number; row: number; col: number }
 export interface PatternLayout {
   paper: PaperId; landscape: boolean; cols: number; rows: number;
@@ -108,7 +108,7 @@ export function patternPages(segs: Seg[], opts: PatternOptions = {}): PatternSet
   const reticles = marks.map((m, i) => ({ ...m, label: letter(i), sheets: [] as number[] }));
 
   const count = cols * rows, pages: PatternPage[] = [];
-  const size = `${lengthText(width, units)} × ${lengthText(height, units)} ${units}`;
+  const size = `${lengthText(width, units, opts.round)} × ${lengthText(height, units, opts.round)} ${units}`;
   for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
     const n = row * cols + col + 1, x0 = col * stepX, y0 = row * stepY, wx = margin, wy = margin + header;
     const X = (gx: number) => r2(wx + gx - x0), Y = (gy: number) => r2(wy + gy - y0);

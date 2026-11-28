@@ -13,7 +13,7 @@ import { Modal } from "./kit/Modal";
 import { useStore } from "../model/store";
 import { Button } from "./kit/primitives";
 import type { PickTarget, SheetInfo, SheetViewInfo } from "../core/drawings";
-import { dimensionSvg, dimensionText, measureDimension, sectionLineSvg, type DrawingUnits, type Feature2, type P2 } from "../core/drawingAnnotations";
+import { dimensionSvg, dimensionText, measureDimension, sectionLineSvg, type DrawingRound, type DrawingUnits, type Feature2, type P2 } from "../core/drawingAnnotations";
 import { TOOLS, dimensionCommand, nearestTarget, refsWanted, sameRef, sectionLine, toPaper, toView, viewAt, type DrawingTool } from "./drawingPick";
 import { CutListTable, DrawingDownloads, UnitsToggle } from "./DrawingActions";
 
@@ -36,7 +36,7 @@ function featureSvg(f: Feature2, P: (p: P2) => P2, strong: boolean): string {
 interface Picking { tool: DrawingTool; view?: string; targets: PickTarget[]; points: P2[] }
 
 /** The sheet with its annotation layer: hover and picked highlights, and a preview of what the next click places. */
-function Sheet(p: { svg: string; sheet?: SheetInfo; units?: DrawingUnits; picking: Picking | null; selected: string | null; onPick: (view: SheetViewInfo, at: P2, target: PickTarget | undefined) => void; onSelect: (id: string | null) => void }) {
+function Sheet(p: { svg: string; sheet?: SheetInfo; units?: DrawingUnits; round?: DrawingRound; picking: Picking | null; selected: string | null; onPick: (view: SheetViewInfo, at: P2, target: PickTarget | undefined) => void; onSelect: (id: string | null) => void }) {
   const overlay = useRef<SVGSVGElement>(null);
   const [hover, setHover] = useState<{ view: SheetViewInfo; at: P2; target?: PickTarget } | null>(null);
   const tool = p.picking?.tool;
@@ -80,7 +80,7 @@ function Sheet(p: { svg: string; sheet?: SheetInfo; units?: DrawingUnits; pickin
       const cmd = dimensionCommand(tool, view.id, p.picking.targets, at);
       if (cmd) {
         const m = measureDimension(cmd.kind, p.picking.targets.map((t) => t.f), cmd.offset, 100, [0, 0]);
-        preview += m.ok ? dimensionSvg(m.geom, P, dimensionText(cmd.kind, m.geom.value, "", p.units), PICK) : "";
+        preview += m.ok ? dimensionSvg(m.geom, P, dimensionText(cmd.kind, m.geom.value, "", p.units, p.round), PICK) : "";
       }
     }
   }
@@ -209,12 +209,12 @@ export function DrawingView(p: { viewer?: boolean } = {}) {
                   <span className="drawing-hint k-dim">{toolHint}</span>
                 </div>
               )}
-              <Sheet svg={drawing.svg} sheet={sheet} units={units} picking={p.viewer ? null : picking} selected={selected} onPick={onPick} onSelect={p.viewer ? () => {} : setSelected} />
+              <Sheet svg={drawing.svg} sheet={sheet} units={units} round={drawing.round} picking={p.viewer ? null : picking} selected={selected} onPick={onPick} onSelect={p.viewer ? () => {} : setSelected} />
             </div>
             <div className="drawing-parts">
               {drawing.designer && <p className="k-dim">Designed by {drawing.designer}</p>}
               <h3 className="k-label">Cut list</h3>
-              <CutListTable parts={drawing.parts} units={units} />
+              <CutListTable parts={drawing.parts} units={units} round={drawing.round} />
               {!p.viewer && annotations.length > 0 && (
                 <>
                   <h3 className="k-label">Annotations</h3>
