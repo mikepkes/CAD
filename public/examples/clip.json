@@ -1,0 +1,1837 @@
+{
+  "format": "vibecad",
+  "version": 1,
+  "id": "doc1",
+  "units": "mm",
+  "nextId": 210,
+  "rollbackIndex": 105,
+  "operations": [
+    {
+      "opId": "op1",
+      "type": "parameter.add",
+      "params": {
+        "name": "IN",
+        "expression": "25.4",
+        "hidden": true,
+        "description": "Millimetres per inch: the sizes below are in inches."
+      },
+      "createdIds": [
+        "param2"
+      ],
+      "label": "Add parameter",
+      "at": 1795826470177
+    },
+    {
+      "opId": "op3",
+      "type": "parameter.add",
+      "params": {
+        "name": "length",
+        "expression": "8.5",
+        "min": 6,
+        "max": 12,
+        "step": 0.125,
+        "label": "Length",
+        "unit": "in",
+        "description": "Overall length of the clip (and of the two sticks)."
+      },
+      "createdIds": [
+        "param4"
+      ],
+      "label": "Add parameter",
+      "at": 1795826470179
+    },
+    {
+      "opId": "op5",
+      "type": "parameter.add",
+      "params": {
+        "name": "width",
+        "expression": "0.75",
+        "min": 0.5,
+        "max": 1.25,
+        "step": 0.0625,
+        "label": "Width",
+        "unit": "in",
+        "description": "Width of the sticks and the filler."
+      },
+      "createdIds": [
+        "param6"
+      ],
+      "label": "Add parameter",
+      "at": 1795826470179
+    },
+    {
+      "opId": "op7",
+      "type": "parameter.add",
+      "params": {
+        "name": "stock",
+        "expression": "0.75",
+        "min": 0.5,
+        "max": 1,
+        "step": 0.0625,
+        "label": "Stick thickness",
+        "unit": "in",
+        "description": "Thickness of each laminated stick before it is sawn: three 1/4 in strips make 3/4 in."
+      },
+      "createdIds": [
+        "param8"
+      ],
+      "label": "Add parameter",
+      "at": 1795826470180
+    },
+    {
+      "opId": "op9",
+      "type": "parameter.add",
+      "params": {
+        "name": "root",
+        "expression": "0.3125",
+        "min": 0.25,
+        "max": 0.625,
+        "step": 0.03125,
+        "label": "Leg at the filler",
+        "unit": "in",
+        "description": "Thickness of each leg where it is glued to the filler."
+      },
+      "createdIds": [
+        "param10"
+      ],
+      "label": "Add parameter",
+      "at": 1795826470180
+    },
+    {
+      "opId": "op11",
+      "type": "parameter.add",
+      "params": {
+        "name": "waist",
+        "expression": "0.22",
+        "min": 0.12,
+        "max": 0.5,
+        "step": 0.01,
+        "label": "Leg at its thinnest",
+        "unit": "in",
+        "description": "Thickness of each leg just behind the tip: thinner springs more easily."
+      },
+      "createdIds": [
+        "param12"
+      ],
+      "label": "Add parameter",
+      "at": 1795826470180
+    },
+    {
+      "opId": "op13",
+      "type": "parameter.add",
+      "params": {
+        "name": "tip",
+        "expression": "0.44",
+        "min": 0.25,
+        "max": 0.75,
+        "step": 0.01,
+        "label": "Tip height",
+        "unit": "in",
+        "description": "How far the upswept tip rises from the leg's inside face."
+      },
+      "createdIds": [
+        "param14"
+      ],
+      "label": "Add parameter",
+      "at": 1795826470180
+    },
+    {
+      "opId": "op15",
+      "type": "parameter.add",
+      "params": {
+        "name": "gap",
+        "expression": "0.125",
+        "min": 0.0625,
+        "max": 0.375,
+        "step": 0.03125,
+        "label": "Filler thickness",
+        "unit": "in",
+        "description": "Thickness of the filler: the gap between the legs at rest."
+      },
+      "createdIds": [
+        "param16"
+      ],
+      "label": "Add parameter",
+      "at": 1795826470181
+    },
+    {
+      "opId": "op17",
+      "type": "parameter.add",
+      "params": {
+        "name": "fillerLength",
+        "expression": "1.625",
+        "min": 1,
+        "max": 3,
+        "step": 0.125,
+        "label": "Filler length",
+        "unit": "in",
+        "description": "Length of the filler, the glued end of the clip."
+      },
+      "createdIds": [
+        "param18"
+      ],
+      "label": "Add parameter",
+      "at": 1795826470181
+    },
+    {
+      "opId": "op19",
+      "type": "parameter.add",
+      "params": {
+        "name": "tipFlat",
+        "expression": "0.125",
+        "hidden": true,
+        "description": "Width of the flat on the end of each tip (in)."
+      },
+      "createdIds": [
+        "param20"
+      ],
+      "label": "Add parameter",
+      "at": 1795826470181
+    },
+    {
+      "opId": "op21",
+      "type": "parameter.add",
+      "params": {
+        "name": "L",
+        "expression": "length*IN",
+        "hidden": true
+      },
+      "createdIds": [
+        "param22"
+      ],
+      "label": "Add parameter",
+      "at": 1795826470181
+    },
+    {
+      "opId": "op23",
+      "type": "parameter.add",
+      "params": {
+        "name": "g",
+        "expression": "gap*IN/2",
+        "hidden": true,
+        "description": "Half the gap: a leg's inside face."
+      },
+      "createdIds": [
+        "param24"
+      ],
+      "label": "Add parameter",
+      "at": 1795826470182
+    },
+    {
+      "opId": "op25",
+      "type": "parameter.add",
+      "params": {
+        "name": "h",
+        "expression": "min(root, stock)*IN + g",
+        "hidden": true,
+        "description": "A leg's outside face at the filler; also the radius of the rounded end."
+      },
+      "createdIds": [
+        "param26"
+      ],
+      "label": "Add parameter",
+      "at": 1795826470182
+    },
+    {
+      "opId": "op27",
+      "type": "parameter.add",
+      "params": {
+        "name": "hw",
+        "expression": "min(waist, root, stock)*IN + g",
+        "hidden": true,
+        "description": "The outside face at the leg's thinnest."
+      },
+      "createdIds": [
+        "param28"
+      ],
+      "label": "Add parameter",
+      "at": 1795826470182
+    },
+    {
+      "opId": "op29",
+      "type": "parameter.add",
+      "params": {
+        "name": "ht",
+        "expression": "min(max(tip, waist), stock)*IN + g",
+        "hidden": true,
+        "description": "The top of the tip."
+      },
+      "createdIds": [
+        "param30"
+      ],
+      "label": "Add parameter",
+      "at": 1795826470182
+    },
+    {
+      "opId": "op31",
+      "type": "parameter.add",
+      "params": {
+        "name": "zi",
+        "expression": "ht - tipFlat*IN",
+        "hidden": true,
+        "description": "The inside corner of the tip's flat."
+      },
+      "createdIds": [
+        "param32"
+      ],
+      "label": "Add parameter",
+      "at": 1795826470182
+    },
+    {
+      "opId": "op33",
+      "type": "parameter.add",
+      "params": {
+        "name": "xw",
+        "expression": "L - 1.25*IN",
+        "hidden": true,
+        "description": "Where the leg is thinnest."
+      },
+      "createdIds": [
+        "param34"
+      ],
+      "label": "Add parameter",
+      "at": 1795826470183
+    },
+    {
+      "opId": "op35",
+      "type": "parameter.add",
+      "params": {
+        "name": "xt",
+        "expression": "L - 0.62*IN",
+        "hidden": true,
+        "description": "Where the inside face starts to sweep up into the tip."
+      },
+      "createdIds": [
+        "param36"
+      ],
+      "label": "Add parameter",
+      "at": 1795826470183
+    },
+    {
+      "opId": "op37",
+      "type": "component.create",
+      "params": {
+        "name": "Side piece A"
+      },
+      "createdIds": [
+        "cmp38"
+      ],
+      "label": "New component",
+      "at": 1795826470183
+    },
+    {
+      "opId": "op39",
+      "type": "sketch.create",
+      "params": {
+        "plane": "XZ",
+        "component": "cmp38",
+        "name": "Side piece A blank"
+      },
+      "createdIds": [
+        "sketch40",
+        "pt41"
+      ],
+      "label": "Create sketch",
+      "at": 1795826470183
+    },
+    {
+      "opId": "op42",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch40",
+        "x": "0",
+        "y": "g"
+      },
+      "createdIds": [
+        "pt43"
+      ],
+      "label": "Add point",
+      "at": 1795826470214
+    },
+    {
+      "opId": "op44",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch40",
+        "x": "L",
+        "y": "g"
+      },
+      "createdIds": [
+        "pt45"
+      ],
+      "label": "Add point",
+      "at": 1795826470214
+    },
+    {
+      "opId": "op46",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch40",
+        "x": "L",
+        "y": "g + stock*IN"
+      },
+      "createdIds": [
+        "pt47"
+      ],
+      "label": "Add point",
+      "at": 1795826470215
+    },
+    {
+      "opId": "op48",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch40",
+        "x": "0",
+        "y": "g + stock*IN"
+      },
+      "createdIds": [
+        "pt49"
+      ],
+      "label": "Add point",
+      "at": 1795826470215
+    },
+    {
+      "opId": "op50",
+      "type": "sketch.addLine",
+      "params": {
+        "sketch": "sketch40",
+        "start": {
+          "ref": "pt43"
+        },
+        "end": {
+          "ref": "pt45"
+        }
+      },
+      "createdIds": [
+        "ln51"
+      ],
+      "label": "Add line",
+      "at": 1795826470216
+    },
+    {
+      "opId": "op52",
+      "type": "sketch.addLine",
+      "params": {
+        "sketch": "sketch40",
+        "start": {
+          "ref": "pt45"
+        },
+        "end": {
+          "ref": "pt47"
+        }
+      },
+      "createdIds": [
+        "ln53"
+      ],
+      "label": "Add line",
+      "at": 1795826470216
+    },
+    {
+      "opId": "op54",
+      "type": "sketch.addLine",
+      "params": {
+        "sketch": "sketch40",
+        "start": {
+          "ref": "pt47"
+        },
+        "end": {
+          "ref": "pt49"
+        }
+      },
+      "createdIds": [
+        "ln55"
+      ],
+      "label": "Add line",
+      "at": 1795826470217
+    },
+    {
+      "opId": "op56",
+      "type": "sketch.addLine",
+      "params": {
+        "sketch": "sketch40",
+        "start": {
+          "ref": "pt49"
+        },
+        "end": {
+          "ref": "pt43"
+        }
+      },
+      "createdIds": [
+        "ln57"
+      ],
+      "label": "Add line",
+      "at": 1795826470217
+    },
+    {
+      "opId": "op58",
+      "type": "feature.extrude",
+      "params": {
+        "sketch": "sketch40",
+        "distance": "width*IN",
+        "symmetric": true,
+        "name": "Side piece A"
+      },
+      "createdIds": [
+        "ext59"
+      ],
+      "label": "Extrude",
+      "at": 1795826470217
+    },
+    {
+      "opId": "op60",
+      "type": "component.create",
+      "params": {
+        "name": "Side piece B"
+      },
+      "createdIds": [
+        "cmp61"
+      ],
+      "label": "New component",
+      "at": 1795826470218
+    },
+    {
+      "opId": "op62",
+      "type": "sketch.create",
+      "params": {
+        "plane": "XZ",
+        "component": "cmp61",
+        "name": "Side piece B blank"
+      },
+      "createdIds": [
+        "sketch63",
+        "pt64"
+      ],
+      "label": "Create sketch",
+      "at": 1795826470218
+    },
+    {
+      "opId": "op65",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch63",
+        "x": "0",
+        "y": "-g - stock*IN"
+      },
+      "createdIds": [
+        "pt66"
+      ],
+      "label": "Add point",
+      "at": 1795826470219
+    },
+    {
+      "opId": "op67",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch63",
+        "x": "L",
+        "y": "-g - stock*IN"
+      },
+      "createdIds": [
+        "pt68"
+      ],
+      "label": "Add point",
+      "at": 1795826470219
+    },
+    {
+      "opId": "op69",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch63",
+        "x": "L",
+        "y": "-g"
+      },
+      "createdIds": [
+        "pt70"
+      ],
+      "label": "Add point",
+      "at": 1795826470219
+    },
+    {
+      "opId": "op71",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch63",
+        "x": "0",
+        "y": "-g"
+      },
+      "createdIds": [
+        "pt72"
+      ],
+      "label": "Add point",
+      "at": 1795826470220
+    },
+    {
+      "opId": "op73",
+      "type": "sketch.addLine",
+      "params": {
+        "sketch": "sketch63",
+        "start": {
+          "ref": "pt66"
+        },
+        "end": {
+          "ref": "pt68"
+        }
+      },
+      "createdIds": [
+        "ln74"
+      ],
+      "label": "Add line",
+      "at": 1795826470220
+    },
+    {
+      "opId": "op75",
+      "type": "sketch.addLine",
+      "params": {
+        "sketch": "sketch63",
+        "start": {
+          "ref": "pt68"
+        },
+        "end": {
+          "ref": "pt70"
+        }
+      },
+      "createdIds": [
+        "ln76"
+      ],
+      "label": "Add line",
+      "at": 1795826470220
+    },
+    {
+      "opId": "op77",
+      "type": "sketch.addLine",
+      "params": {
+        "sketch": "sketch63",
+        "start": {
+          "ref": "pt70"
+        },
+        "end": {
+          "ref": "pt72"
+        }
+      },
+      "createdIds": [
+        "ln78"
+      ],
+      "label": "Add line",
+      "at": 1795826470221
+    },
+    {
+      "opId": "op79",
+      "type": "sketch.addLine",
+      "params": {
+        "sketch": "sketch63",
+        "start": {
+          "ref": "pt72"
+        },
+        "end": {
+          "ref": "pt66"
+        }
+      },
+      "createdIds": [
+        "ln80"
+      ],
+      "label": "Add line",
+      "at": 1795826470221
+    },
+    {
+      "opId": "op81",
+      "type": "feature.extrude",
+      "params": {
+        "sketch": "sketch63",
+        "distance": "width*IN",
+        "symmetric": true,
+        "name": "Side piece B"
+      },
+      "createdIds": [
+        "ext82"
+      ],
+      "label": "Extrude",
+      "at": 1795826470222
+    },
+    {
+      "opId": "op83",
+      "type": "component.create",
+      "params": {
+        "name": "Filler"
+      },
+      "createdIds": [
+        "cmp84"
+      ],
+      "label": "New component",
+      "at": 1795826470222
+    },
+    {
+      "opId": "op85",
+      "type": "sketch.create",
+      "params": {
+        "plane": "XZ",
+        "component": "cmp84",
+        "name": "Filler blank"
+      },
+      "createdIds": [
+        "sketch86",
+        "pt87"
+      ],
+      "label": "Create sketch",
+      "at": 1795826470222
+    },
+    {
+      "opId": "op88",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch86",
+        "x": "0",
+        "y": "-g"
+      },
+      "createdIds": [
+        "pt89"
+      ],
+      "label": "Add point",
+      "at": 1795826470223
+    },
+    {
+      "opId": "op90",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch86",
+        "x": "fillerLength*IN",
+        "y": "-g"
+      },
+      "createdIds": [
+        "pt91"
+      ],
+      "label": "Add point",
+      "at": 1795826470223
+    },
+    {
+      "opId": "op92",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch86",
+        "x": "fillerLength*IN",
+        "y": "g"
+      },
+      "createdIds": [
+        "pt93"
+      ],
+      "label": "Add point",
+      "at": 1795826470224
+    },
+    {
+      "opId": "op94",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch86",
+        "x": "0",
+        "y": "g"
+      },
+      "createdIds": [
+        "pt95"
+      ],
+      "label": "Add point",
+      "at": 1795826470224
+    },
+    {
+      "opId": "op96",
+      "type": "sketch.addLine",
+      "params": {
+        "sketch": "sketch86",
+        "start": {
+          "ref": "pt89"
+        },
+        "end": {
+          "ref": "pt91"
+        }
+      },
+      "createdIds": [
+        "ln97"
+      ],
+      "label": "Add line",
+      "at": 1795826470225
+    },
+    {
+      "opId": "op98",
+      "type": "sketch.addLine",
+      "params": {
+        "sketch": "sketch86",
+        "start": {
+          "ref": "pt91"
+        },
+        "end": {
+          "ref": "pt93"
+        }
+      },
+      "createdIds": [
+        "ln99"
+      ],
+      "label": "Add line",
+      "at": 1795826470225
+    },
+    {
+      "opId": "op100",
+      "type": "sketch.addLine",
+      "params": {
+        "sketch": "sketch86",
+        "start": {
+          "ref": "pt93"
+        },
+        "end": {
+          "ref": "pt95"
+        }
+      },
+      "createdIds": [
+        "ln101"
+      ],
+      "label": "Add line",
+      "at": 1795826470226
+    },
+    {
+      "opId": "op102",
+      "type": "sketch.addLine",
+      "params": {
+        "sketch": "sketch86",
+        "start": {
+          "ref": "pt95"
+        },
+        "end": {
+          "ref": "pt89"
+        }
+      },
+      "createdIds": [
+        "ln103"
+      ],
+      "label": "Add line",
+      "at": 1795826470227
+    },
+    {
+      "opId": "op104",
+      "type": "feature.extrude",
+      "params": {
+        "sketch": "sketch86",
+        "distance": "width*IN",
+        "symmetric": true,
+        "name": "Filler"
+      },
+      "createdIds": [
+        "ext105"
+      ],
+      "label": "Extrude",
+      "at": 1795826470227
+    },
+    {
+      "opId": "op106",
+      "type": "material.create",
+      "params": {
+        "name": "Walnut",
+        "kind": "wood",
+        "species": "walnut",
+        "color": "#94705a",
+        "grainContrast": 0.3,
+        "ringScale": 2.4,
+        "grainWaver": 0.22,
+        "poreStrength": 0
+      },
+      "createdIds": [
+        "mat107"
+      ],
+      "label": "Create material",
+      "at": 1795826470228
+    },
+    {
+      "opId": "op108",
+      "type": "material.create",
+      "params": {
+        "name": "Cherry",
+        "kind": "wood",
+        "species": "cherry",
+        "color": "#c08a66",
+        "grainContrast": 0.3,
+        "ringScale": 2.4,
+        "grainWaver": 0.22,
+        "poreStrength": 0
+      },
+      "createdIds": [
+        "mat109"
+      ],
+      "label": "Create material",
+      "at": 1795826470228
+    },
+    {
+      "opId": "op110",
+      "type": "material.create",
+      "params": {
+        "name": "Maple",
+        "kind": "wood",
+        "species": "hard-maple",
+        "ringScale": 2.4,
+        "grainWaver": 0.22,
+        "poreStrength": 0
+      },
+      "createdIds": [
+        "mat111"
+      ],
+      "label": "Create material",
+      "at": 1795826470229
+    },
+    {
+      "opId": "op112",
+      "type": "parameter.add",
+      "params": {
+        "name": "wood",
+        "expression": "0",
+        "options": [
+          "Walnut",
+          "Cherry",
+          "Maple"
+        ],
+        "label": "Wood",
+        "description": "The legs' wood. The filler is maple, or walnut between maple legs."
+      },
+      "createdIds": [
+        "param113"
+      ],
+      "label": "Add parameter",
+      "at": 1795826470229
+    },
+    {
+      "opId": "op114",
+      "type": "material.assign",
+      "params": {
+        "materials": [
+          "mat107",
+          "mat109",
+          "mat111"
+        ],
+        "by": "wood",
+        "component": "cmp38"
+      },
+      "createdIds": [],
+      "label": "Assign material",
+      "at": 1795826470230
+    },
+    {
+      "opId": "op115",
+      "type": "material.assign",
+      "params": {
+        "materials": [
+          "mat107",
+          "mat109",
+          "mat111"
+        ],
+        "by": "wood",
+        "component": "cmp61"
+      },
+      "createdIds": [],
+      "label": "Assign material",
+      "at": 1795826470235
+    },
+    {
+      "opId": "op116",
+      "type": "material.assign",
+      "params": {
+        "materials": [
+          "mat111",
+          "mat111",
+          "mat107"
+        ],
+        "by": "wood",
+        "component": "cmp84"
+      },
+      "createdIds": [],
+      "label": "Assign material",
+      "at": 1795826470236
+    },
+    {
+      "opId": "op117",
+      "type": "sketch.create",
+      "params": {
+        "plane": "XZ",
+        "name": "Bandsaw pattern"
+      },
+      "createdIds": [
+        "sketch118",
+        "pt119"
+      ],
+      "label": "Create sketch",
+      "at": 1795826470237
+    },
+    {
+      "opId": "op120",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch118",
+        "x": "h",
+        "y": "(h)"
+      },
+      "createdIds": [
+        "pt121"
+      ],
+      "label": "Add point",
+      "at": 1795826470238
+    },
+    {
+      "opId": "op122",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch118",
+        "x": "h + 0.6*IN",
+        "y": "(h)"
+      },
+      "createdIds": [
+        "pt123"
+      ],
+      "label": "Add point",
+      "at": 1795826470239
+    },
+    {
+      "opId": "op124",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch118",
+        "x": "L*0.6",
+        "y": "(h - (h - hw)*0.62)"
+      },
+      "createdIds": [
+        "pt125"
+      ],
+      "label": "Add point",
+      "at": 1795826470240
+    },
+    {
+      "opId": "op126",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch118",
+        "x": "xw",
+        "y": "(hw)"
+      },
+      "createdIds": [
+        "pt127"
+      ],
+      "label": "Add point",
+      "at": 1795826470240
+    },
+    {
+      "opId": "op128",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch118",
+        "x": "L",
+        "y": "(ht)"
+      },
+      "createdIds": [
+        "pt129"
+      ],
+      "label": "Add point",
+      "at": 1795826470241
+    },
+    {
+      "opId": "op130",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch118",
+        "x": "L",
+        "y": "(zi)"
+      },
+      "createdIds": [
+        "pt131"
+      ],
+      "label": "Add point",
+      "at": 1795826470243
+    },
+    {
+      "opId": "op132",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch118",
+        "x": "L - 0.18*IN",
+        "y": "(g + (zi - g)*0.5)"
+      },
+      "createdIds": [
+        "pt133"
+      ],
+      "label": "Add point",
+      "at": 1795826470244
+    },
+    {
+      "opId": "op134",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch118",
+        "x": "L - 0.4*IN",
+        "y": "(g + (zi - g)*0.12)"
+      },
+      "createdIds": [
+        "pt135"
+      ],
+      "label": "Add point",
+      "at": 1795826470245
+    },
+    {
+      "opId": "op136",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch118",
+        "x": "xt",
+        "y": "(g)"
+      },
+      "createdIds": [
+        "pt137"
+      ],
+      "label": "Add point",
+      "at": 1795826470247
+    },
+    {
+      "opId": "op138",
+      "type": "sketch.addSpline",
+      "params": {
+        "sketch": "sketch118",
+        "points": [
+          {
+            "ref": "pt121"
+          },
+          {
+            "ref": "pt123"
+          },
+          {
+            "ref": "pt125"
+          },
+          {
+            "ref": "pt127"
+          },
+          {
+            "ref": "pt129"
+          }
+        ]
+      },
+      "createdIds": [
+        "sp139"
+      ],
+      "label": "Spline",
+      "at": 1795826470248
+    },
+    {
+      "opId": "op140",
+      "type": "sketch.addLine",
+      "params": {
+        "sketch": "sketch118",
+        "start": {
+          "ref": "pt129"
+        },
+        "end": {
+          "ref": "pt131"
+        }
+      },
+      "createdIds": [
+        "ln141"
+      ],
+      "label": "Add line",
+      "at": 1795826470250
+    },
+    {
+      "opId": "op142",
+      "type": "sketch.addSpline",
+      "params": {
+        "sketch": "sketch118",
+        "points": [
+          {
+            "ref": "pt131"
+          },
+          {
+            "ref": "pt133"
+          },
+          {
+            "ref": "pt135"
+          },
+          {
+            "ref": "pt137"
+          }
+        ]
+      },
+      "createdIds": [
+        "sp143"
+      ],
+      "label": "Spline",
+      "at": 1795826470251
+    },
+    {
+      "opId": "op144",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch118",
+        "x": "h",
+        "y": "-(h)"
+      },
+      "createdIds": [
+        "pt145"
+      ],
+      "label": "Add point",
+      "at": 1795826470252
+    },
+    {
+      "opId": "op146",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch118",
+        "x": "h + 0.6*IN",
+        "y": "-(h)"
+      },
+      "createdIds": [
+        "pt147"
+      ],
+      "label": "Add point",
+      "at": 1795826470254
+    },
+    {
+      "opId": "op148",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch118",
+        "x": "L*0.6",
+        "y": "-(h - (h - hw)*0.62)"
+      },
+      "createdIds": [
+        "pt149"
+      ],
+      "label": "Add point",
+      "at": 1795826470256
+    },
+    {
+      "opId": "op150",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch118",
+        "x": "xw",
+        "y": "-(hw)"
+      },
+      "createdIds": [
+        "pt151"
+      ],
+      "label": "Add point",
+      "at": 1795826470257
+    },
+    {
+      "opId": "op152",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch118",
+        "x": "L",
+        "y": "-(ht)"
+      },
+      "createdIds": [
+        "pt153"
+      ],
+      "label": "Add point",
+      "at": 1795826470258
+    },
+    {
+      "opId": "op154",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch118",
+        "x": "L",
+        "y": "-(zi)"
+      },
+      "createdIds": [
+        "pt155"
+      ],
+      "label": "Add point",
+      "at": 1795826470260
+    },
+    {
+      "opId": "op156",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch118",
+        "x": "L - 0.18*IN",
+        "y": "-(g + (zi - g)*0.5)"
+      },
+      "createdIds": [
+        "pt157"
+      ],
+      "label": "Add point",
+      "at": 1795826470262
+    },
+    {
+      "opId": "op158",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch118",
+        "x": "L - 0.4*IN",
+        "y": "-(g + (zi - g)*0.12)"
+      },
+      "createdIds": [
+        "pt159"
+      ],
+      "label": "Add point",
+      "at": 1795826470264
+    },
+    {
+      "opId": "op160",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch118",
+        "x": "xt",
+        "y": "-(g)"
+      },
+      "createdIds": [
+        "pt161"
+      ],
+      "label": "Add point",
+      "at": 1795826470269
+    },
+    {
+      "opId": "op162",
+      "type": "sketch.addSpline",
+      "params": {
+        "sketch": "sketch118",
+        "points": [
+          {
+            "ref": "pt145"
+          },
+          {
+            "ref": "pt147"
+          },
+          {
+            "ref": "pt149"
+          },
+          {
+            "ref": "pt151"
+          },
+          {
+            "ref": "pt153"
+          }
+        ]
+      },
+      "createdIds": [
+        "sp163"
+      ],
+      "label": "Spline",
+      "at": 1795826470271
+    },
+    {
+      "opId": "op164",
+      "type": "sketch.addLine",
+      "params": {
+        "sketch": "sketch118",
+        "start": {
+          "ref": "pt153"
+        },
+        "end": {
+          "ref": "pt155"
+        }
+      },
+      "createdIds": [
+        "ln165"
+      ],
+      "label": "Add line",
+      "at": 1795826470272
+    },
+    {
+      "opId": "op166",
+      "type": "sketch.addSpline",
+      "params": {
+        "sketch": "sketch118",
+        "points": [
+          {
+            "ref": "pt155"
+          },
+          {
+            "ref": "pt157"
+          },
+          {
+            "ref": "pt159"
+          },
+          {
+            "ref": "pt161"
+          }
+        ]
+      },
+      "createdIds": [
+        "sp167"
+      ],
+      "label": "Spline",
+      "at": 1795826470273
+    },
+    {
+      "opId": "op168",
+      "type": "sketch.addLine",
+      "params": {
+        "sketch": "sketch118",
+        "start": {
+          "ref": "pt137"
+        },
+        "end": {
+          "ref": "pt161"
+        }
+      },
+      "createdIds": [
+        "ln169"
+      ],
+      "label": "Add line",
+      "at": 1795826470274
+    },
+    {
+      "opId": "op170",
+      "type": "sketch.addPoint",
+      "params": {
+        "sketch": "sketch118",
+        "x": "h",
+        "y": "0"
+      },
+      "createdIds": [
+        "pt171"
+      ],
+      "label": "Add point",
+      "at": 1795826470275
+    },
+    {
+      "opId": "op172",
+      "type": "sketch.addArc",
+      "params": {
+        "sketch": "sketch118",
+        "center": {
+          "ref": "pt171"
+        },
+        "start": {
+          "ref": "pt121"
+        },
+        "end": {
+          "ref": "pt145"
+        },
+        "ccw": true
+      },
+      "createdIds": [
+        "ar173"
+      ],
+      "label": "Add arc",
+      "at": 1795826470276
+    },
+    {
+      "opId": "op174",
+      "type": "feature.extrude",
+      "params": {
+        "sketch": "sketch118",
+        "distance": "width*IN + 2",
+        "symmetric": true,
+        "operation": "intersect",
+        "body": "ext59",
+        "name": "Saw Side piece A to the pattern"
+      },
+      "createdIds": [
+        "ext175"
+      ],
+      "label": "Extrude",
+      "at": 1795826470282
+    },
+    {
+      "opId": "op176",
+      "type": "feature.extrude",
+      "params": {
+        "sketch": "sketch118",
+        "distance": "width*IN + 2",
+        "symmetric": true,
+        "operation": "intersect",
+        "body": "ext82",
+        "name": "Saw Side piece B to the pattern"
+      },
+      "createdIds": [
+        "ext177"
+      ],
+      "label": "Extrude",
+      "at": 1795826470284
+    },
+    {
+      "opId": "op178",
+      "type": "feature.extrude",
+      "params": {
+        "sketch": "sketch118",
+        "distance": "width*IN + 2",
+        "symmetric": true,
+        "operation": "intersect",
+        "body": "ext105",
+        "name": "Saw Filler to the pattern"
+      },
+      "createdIds": [
+        "ext179"
+      ],
+      "label": "Extrude",
+      "at": 1795826470285
+    },
+    {
+      "opId": "op180",
+      "type": "configuration.create",
+      "params": {
+        "name": "As photographed",
+        "values": {
+          "root": "0.5625",
+          "waist": "0.4",
+          "tip": "0.62"
+        }
+      },
+      "createdIds": [
+        "cfg181"
+      ],
+      "label": "Add configuration",
+      "at": 1795826470287
+    },
+    {
+      "opId": "op182",
+      "type": "drawing.publish",
+      "params": {
+        "title": "Wooden clip",
+        "units": "in",
+        "designer": "Keith Olive"
+      },
+      "createdIds": [],
+      "label": "Publish drawing",
+      "at": 1795826470290
+    },
+    {
+      "opId": "op183",
+      "type": "document.describe",
+      "params": {
+        "title": "Wooden clip",
+        "description": "A one-piece spring clip: two laminated sticks with a filler glued between them at one end, bandsawn to a pattern. The legs spring apart to slip over what it holds. Sizes are in inches. Set them, then open the plans."
+      },
+      "createdIds": [],
+      "label": "Describe the design",
+      "at": 1795826470292
+    },
+    {
+      "opId": "op184",
+      "type": "drawing.addDimension",
+      "params": {
+        "view": "top",
+        "kind": "vertical",
+        "refs": [
+          {
+            "body": "ext59",
+            "vertex": "ext175:side:sp139#4|ext59:end|ext59:side:ln53"
+          },
+          {
+            "body": "ext59",
+            "vertex": "ext175:side:sp139#4|ext59:side:ln53|ext59:start"
+          }
+        ],
+        "offset": {
+          "u": 14,
+          "v": 0
+        }
+      },
+      "createdIds": [
+        "dim185"
+      ],
+      "label": "Add drawing dimension",
+      "at": 1795826470792
+    },
+    {
+      "opId": "op186",
+      "type": "drawing.addDetail",
+      "params": {
+        "base": "front",
+        "center": {
+          "u": 22.6375,
+          "v": 0
+        },
+        "radius": 26.6375,
+        "scale": 2
+      },
+      "createdIds": [
+        "det187"
+      ],
+      "label": "Add detail view",
+      "at": 1795826470795
+    },
+    {
+      "opId": "op188",
+      "type": "drawing.addDimension",
+      "params": {
+        "view": "det187",
+        "kind": "horizontal",
+        "refs": [
+          {
+            "body": "ext59",
+            "edge": "ext175:side:ar173|ext59:end"
+          },
+          {
+            "body": "ext105",
+            "edge": "ext105:end|ext105:side:ln99"
+          }
+        ],
+        "offset": {
+          "u": 0,
+          "v": -18.525
+        }
+      },
+      "createdIds": [
+        "dim189"
+      ],
+      "label": "Add drawing dimension",
+      "at": 1795826470798
+    },
+    {
+      "opId": "op190",
+      "type": "drawing.addDimension",
+      "params": {
+        "view": "det187",
+        "kind": "vertical",
+        "refs": [
+          {
+            "body": "ext59",
+            "vertex": "ext175:side:ar173|ext175:side:sp139#1|ext59:end"
+          },
+          {
+            "body": "ext59",
+            "vertex": "ext175:side:ar173|ext59:end|ext59:side:ln51"
+          }
+        ],
+        "offset": {
+          "u": 14,
+          "v": 0
+        }
+      },
+      "createdIds": [
+        "dim191"
+      ],
+      "label": "Add drawing dimension",
+      "at": 1795826470801
+    },
+    {
+      "opId": "op192",
+      "type": "drawing.addDimension",
+      "params": {
+        "view": "det187",
+        "kind": "vertical",
+        "refs": [
+          {
+            "body": "ext105",
+            "vertex": "ext105:end|ext105:side:ln101|ext105:side:ln99"
+          },
+          {
+            "body": "ext105",
+            "vertex": "ext105:end|ext105:side:ln97|ext105:side:ln99"
+          }
+        ],
+        "offset": {
+          "u": 5,
+          "v": 0
+        }
+      },
+      "createdIds": [
+        "dim193"
+      ],
+      "label": "Add drawing dimension",
+      "at": 1795826470802
+    },
+    {
+      "opId": "op194",
+      "type": "drawing.addDimension",
+      "params": {
+        "view": "det187",
+        "kind": "vertical",
+        "refs": [
+          {
+            "body": "ext59",
+            "vertex": "ext175:side:ar173|ext175:side:sp139#1|ext59:end"
+          },
+          {
+            "body": "ext82",
+            "vertex": "ext177:side:ar173|ext177:side:sp163#4|ext82:end"
+          }
+        ],
+        "offset": {
+          "u": -14.525,
+          "v": 0
+        }
+      },
+      "createdIds": [
+        "dim195"
+      ],
+      "label": "Add drawing dimension",
+      "at": 1795826470804
+    },
+    {
+      "opId": "op196",
+      "type": "drawing.addDimension",
+      "params": {
+        "view": "det187",
+        "kind": "radius",
+        "refs": [
+          {
+            "body": "ext59",
+            "edge": "ext175:side:ar173|ext59:end"
+          }
+        ],
+        "offset": {
+          "u": -6,
+          "v": 15.525
+        }
+      },
+      "createdIds": [
+        "dim197"
+      ],
+      "label": "Add drawing dimension",
+      "at": 1795826470805
+    },
+    {
+      "opId": "op198",
+      "type": "drawing.addDetail",
+      "params": {
+        "base": "front",
+        "center": {
+          "u": 196.89999999999998,
+          "v": 0
+        },
+        "radius": 25,
+        "scale": 2
+      },
+      "createdIds": [
+        "det199"
+      ],
+      "label": "Add detail view",
+      "at": 1795826470807
+    },
+    {
+      "opId": "op200",
+      "type": "drawing.addDimension",
+      "params": {
+        "view": "det199",
+        "kind": "vertical",
+        "refs": [
+          {
+            "body": "ext59",
+            "vertex": "ext175:side:sp139#3|ext175:side:sp139#4|ext59:end"
+          },
+          {
+            "body": "ext59",
+            "vertex": "ext175:side:sp143#3|ext59:end|ext59:side:ln51"
+          }
+        ],
+        "offset": {
+          "u": -13.001000000000005,
+          "v": 0
+        }
+      },
+      "createdIds": [
+        "dim201"
+      ],
+      "label": "Add drawing dimension",
+      "at": 1795826470808
+    },
+    {
+      "opId": "op202",
+      "type": "drawing.addDimension",
+      "params": {
+        "view": "det199",
+        "kind": "horizontal",
+        "refs": [
+          {
+            "body": "ext59",
+            "vertex": "ext175:side:sp139#3|ext175:side:sp139#4|ext59:end"
+          },
+          {
+            "body": "ext59",
+            "edge": "ext59:end|ext59:side:ln53"
+          }
+        ],
+        "offset": {
+          "u": 0,
+          "v": 13
+        }
+      },
+      "createdIds": [
+        "dim203"
+      ],
+      "label": "Add drawing dimension",
+      "at": 1795826470809
+    },
+    {
+      "opId": "op204",
+      "type": "drawing.addDimension",
+      "params": {
+        "view": "det199",
+        "kind": "horizontal",
+        "refs": [
+          {
+            "body": "ext82",
+            "vertex": "ext177:side:sp167#1|ext82:end|ext82:side:ln78"
+          },
+          {
+            "body": "ext82",
+            "edge": "ext82:end|ext82:side:ln76"
+          }
+        ],
+        "offset": {
+          "u": 0,
+          "v": -17.7635
+        }
+      },
+      "createdIds": [
+        "dim205"
+      ],
+      "label": "Add drawing dimension",
+      "at": 1795826470811
+    },
+    {
+      "opId": "op206",
+      "type": "drawing.addDimension",
+      "params": {
+        "view": "det199",
+        "kind": "vertical",
+        "refs": [
+          {
+            "body": "ext59",
+            "vertex": "ext175:side:sp139#4|ext59:end|ext59:side:ln53"
+          },
+          {
+            "body": "ext59",
+            "vertex": "ext175:side:sp143#3|ext59:end|ext59:side:ln51"
+          }
+        ],
+        "offset": {
+          "u": 13.873999999999995,
+          "v": 0
+        }
+      },
+      "createdIds": [
+        "dim207"
+      ],
+      "label": "Add drawing dimension",
+      "at": 1795826470812
+    },
+    {
+      "opId": "op208",
+      "type": "drawing.addDimension",
+      "params": {
+        "view": "det199",
+        "kind": "vertical",
+        "refs": [
+          {
+            "body": "ext82",
+            "vertex": "ext177:side:sp167#3|ext82:end|ext82:side:ln76"
+          },
+          {
+            "body": "ext82",
+            "vertex": "ext177:side:sp163#1|ext82:end|ext82:side:ln76"
+          }
+        ],
+        "offset": {
+          "u": 6,
+          "v": 0
+        }
+      },
+      "createdIds": [
+        "dim209"
+      ],
+      "label": "Add drawing dimension",
+      "at": 1795826470814
+    }
+  ],
+  "timelineGroups": [],
+  "hidden": [
+    "sketch40",
+    "sketch63",
+    "sketch86",
+    "sketch118"
+  ]
+}

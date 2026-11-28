@@ -15,7 +15,7 @@ import { hasFlexures } from "../../sim/flexure";
 import { placeComponentSketches, placeParametricPoints } from "../recompute";
 import { expandAssembly, hasAssemblyPatterns, instanceSolids } from "../assembly";
 import { Scope } from "../../math/expr";
-import { cutList, drawingModel, drawingSheet, type ShopDrawing, type SheetOptions } from "../drawings";
+import { cutList, drawingModel, drawingSheet, fullSizePattern, sheetUnits, type ShopDrawing, type SheetOptions } from "../drawings";
 
 /** "3mf" is the whole model as one object with a part per material, for a
  *  multi-material print. */
@@ -87,7 +87,10 @@ function drawingOf(doc: CadDocument, opts?: SheetOptions, cache?: GeometryCache)
   const built = evaluateFeatures(d, scope, cache);
   // the edges and vertices by name (what dimensions measure and the app picks) and the sections' cuts, replayed too
   const model = drawingModel(d, scope, cache);
-  return { ...drawingSheet(d, scope, opts, built, model), parts: cutList(d, scope, built) };
+  return {
+    ...drawingSheet(d, scope, opts, built, model), parts: cutList(d, scope, built), units: sheetUnits(d, opts?.units), ...(d.drawing?.designer ? { designer: d.drawing.designer } : {}),
+    ...(opts?.pattern ? { pattern: fullSizePattern(d, scope, { title: opts.title, units: opts.units, ...opts.pattern }, built) } : {}),
+  };
 }
 
 /** Expand component patterns into concrete instances and place every sketch in

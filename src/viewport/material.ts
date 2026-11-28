@@ -17,6 +17,7 @@ export type MaterialAxis = "x" | "y" | "z";
 export interface MaterialSpec {
   kind: "wood" | "metal" | "plastic" | "painted" | "rubber" | "printed" | "paper";
   species?: string;      // wood: a SPECIES key
+  grainWaver?: number;   // wood: how far the growth rings wander, × the sawn-board default (1); lower for small, straight-grained stock
   finish?: string;       // metal/plastic: polished | brushed | satin | matte | gloss (printed: matte | satin | silk)
   color?: string;        // base/tint override (hex)
   backColor?: string;    // the other side of a surface (paper coloured one side)
@@ -130,7 +131,7 @@ float fbm(vec3 p){
 // colour, a roughness delta and a height for the bump.
 const WOOD_GLSL = /* glsl */`
 uniform vec3 uAxis; uniform vec3 uPith;
-uniform float uRingScale; uniform float uContrast; uniform float uPore; uniform float uGrain; uniform float uRay;
+uniform float uRingScale; uniform float uWaver; uniform float uContrast; uniform float uPore; uniform float uGrain; uniform float uRay;
 uniform vec3 uEarly; uniform vec3 uLate;
 varying vec3 vWPos; varying vec3 vWN;
 
@@ -151,8 +152,8 @@ float woodRing(vec3 p, vec3 a, out float along, out vec3 rdir, out vec3 tang, ou
   rdir = radial / rlen;
   tang = normalize(cross(a, rdir));
   float r = rlen;
-  r += 2.6*fbm(grainCoord(p, a, 0.026, 0.20));   // broad cathedral waver
-  r += 0.7*fbm(grainCoord(p, a, 0.10, 0.5));      // finer ring waver
+  r += uWaver*2.6*fbm(grainCoord(p, a, 0.026, 0.20));   // broad cathedral waver
+  r += uWaver*0.7*fbm(grainCoord(p, a, 0.10, 0.5));      // finer ring waver
   return r;
 }
 
@@ -208,8 +209,11 @@ function makeWood(spec: MaterialSpec, frame?: WoodFrame): THREE.Material {
   const ringScale = spec.ringScale ?? w.ringScale;
   const contrast = spec.grainContrast ?? w.contrast;
   const pore = spec.poreStrength ?? w.pore;
-  const early = spec.color ? lin(spec.color) : lin(w.early);
-  const late = lin(w.late);
+  // A colour override tints the whole board: it is the earlywood's colour, and the latewood keeps its ratio to
+  // it (so a lightened walnut has lighter rings too, not near-black lines on a pale board).
+  const early0 = lin(w.early), late = lin(w.late);
+  const early = spec.color ? lin(spec.color) : early0;
+  if (spec.color) late.setRGB(Math.min(1, (late.r * early.r) / Math.max(early0.r, 1e-4)), Math.min(1, (late.g * early.g) / Math.max(early0.g, 1e-4)), Math.min(1, (late.b * early.b) / Math.max(early0.b, 1e-4)));
   const axis = frame?.axis ?? [1, 0, 0];
   const pith = frame?.pith ?? [0, -400, 0];
 
@@ -220,6 +224,7 @@ function makeWood(spec: MaterialSpec, frame?: WoodFrame): THREE.Material {
     uAxis: { value: new THREE.Vector3(...axis) },
     uPith: { value: new THREE.Vector3(...pith) },
     uRingScale: { value: ringScale },
+    uWaver: { value: spec.grainWaver ?? 1 },
     uContrast: { value: contrast },
     uPore: { value: pore },
     uGrain: { value: w.grain },
@@ -631,7 +636,7 @@ export function woodFrameFromBounds(b: { min: { x: number; y: number; z: number 
 /** The render spec of a document material: its appearance fields, nothing else. */
 export function materialSpec(m: MaterialSpec & { name?: string }): MaterialSpec {
   const out: MaterialSpec = { kind: m.kind };
-  for (const k of ["species", "finish", "color", "backColor", "roughness", "metalness", "ringScale", "grainContrast", "poreStrength", "texture", "textureScale", "textureAxis", "textureWrap", "layerHeight", "printAxis"] as const) {
+  for (const k of ["species", "finish", "color", "backColor", "roughness", "metalness", "ringScale", "grainContrast", "poreStrength", "grainWaver", "texture", "textureScale", "textureAxis", "textureWrap", "layerHeight", "printAxis"] as const) {
     if (m[k] !== undefined) (out as unknown as Record<string, unknown>)[k] = m[k];
   }
   return out;

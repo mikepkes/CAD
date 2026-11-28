@@ -9,7 +9,22 @@ import type { CadDocument } from "../core/document";
 import type { OperationRecord } from "../core/command/types";
 
 /** The link's own keys, which a parameter of the same name can't use. */
-export const RESERVED = new Set(["mode", "customize", "model", "example", "demo"]);
+export const RESERVED = new Set(["mode", "customize", "model", "example", "demo", "view", "units"]);
+
+/** What the viewer shows: the 3D model, or the design's plans (its shop drawing). In the link as ?view=plans,
+ *  so the plans can be sent directly; the 3D view is the link without it. */
+export type ViewerView = "3d" | "plans";
+export const linkView = (search: string): ViewerView => (new URLSearchParams(search).get("view") === "plans" ? "plans" : "3d");
+/** The drawing units a link asks for (?units=in or mm), if any. */
+export const linkUnits = (search: string): "mm" | "in" | null => { const u = new URLSearchParams(search).get("units"); return u === "in" || u === "mm" ? u : null; };
+/** The query string with the view (and, when they differ from the design's own, the drawing units) set. */
+export function viewSearch(search: string, view: ViewerView, units?: "mm" | "in" | null): string {
+  const q = new URLSearchParams(search);
+  if (view === "plans") q.set("view", "plans"); else q.delete("view");
+  if (units !== undefined) { if (units) q.set("units", units); else q.delete("units"); }
+  const s = q.toString();
+  return s ? `?${s}` : "";
+}
 
 type Meta = { min?: number; max?: number; values?: number[]; options?: string[]; boolean?: boolean; hidden?: boolean };
 

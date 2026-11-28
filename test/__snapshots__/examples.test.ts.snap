@@ -1,5 +1,55 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`bundled examples > public/examples/clip.json > replays, builds on both geometry paths, and matches its snapshot 1`] = `
+[
+  {
+    "body": "ext105",
+    "max": [
+      41.3,
+      9.5,
+      1.6,
+    ],
+    "min": [
+      -0,
+      -9.5,
+      -1.6,
+    ],
+    "name": "Filler",
+    "volume": 2493.8,
+  },
+  {
+    "body": "ext59",
+    "max": [
+      215.9,
+      9.5,
+      12.8,
+    ],
+    "min": [
+      0.1,
+      -9.5,
+      1.6,
+    ],
+    "name": "Side piece A",
+    "volume": 27832,
+  },
+  {
+    "body": "ext82",
+    "max": [
+      215.9,
+      9.5,
+      -1.6,
+    ],
+    "min": [
+      0.1,
+      -9.5,
+      -12.8,
+    ],
+    "name": "Side piece B",
+    "volume": 27832,
+  },
+]
+`;
+
 exports[`bundled examples > public/examples/gyroscope.json > replays, builds on both geometry paths, and matches its snapshot 1`] = `
 [
   {

@@ -210,10 +210,33 @@ export function measureDimension(kind: DimensionKind, fs: Feature2[], offset: Vi
   return { ok: true, geom: { kind: "linear", value: Math.abs(dot2(sub2(feet[1], feet[0]), m)), feet, ends } };
 }
 
-/** A dimension's text: "1700", "R12.5", "Ø32", "45°" (to 0.1). */
-export function dimensionText(kind: DimensionKind, value: number, prefix = ""): string {
+/** The units a drawing is written in: millimetres, or inches as a shop reads them. */
+export type DrawingUnits = "mm" | "in";
+export const drawingUnits = (u: unknown): DrawingUnits => (u === "in" ? "in" : "mm");
+
+/** A length in inches: a fraction to the nearest 1/64 when it is one to a thousandth ("8 1/2", "5/16"), else three decimals ("0.22"). */
+export function inchText(mm: number): string {
+  const v = Math.abs(mm) / 25.4, n = Math.round(v * 64), sign = mm < 0 && v > 0.0005 ? "-" : "";
+  if (Math.abs(v - n / 64) > 0.001) return sign + String(+v.toFixed(3));
+  const whole = Math.floor(n / 64), rem = n % 64;
+  if (!rem) return sign + String(whole);
+  let a = rem, b = 64;
+  while (b) [a, b] = [b, a % b];
+  const frac = `${rem / a}/${64 / a}`;
+  return sign + (whole ? `${whole} ${frac}` : frac);
+}
+
+/** A length (mm) as a drawing in `units` writes it: to 0.1 mm, or inches (inchText). */
+export function lengthText(mm: number, units: DrawingUnits = "mm"): string {
+  if (units === "in") return inchText(mm);
+  const r = Math.round(mm * 10) / 10;
+  return Object.is(r, -0) ? "0" : String(r);
+}
+
+/** A dimension's text: "1700", "R12.5", "Ø32", "45°" (to 0.1); in inches "8 1/2", "R3/8". */
+export function dimensionText(kind: DimensionKind, value: number, prefix = "", units: DrawingUnits = "mm"): string {
   const r = Math.round(value * 10) / 10;
-  const n = Object.is(r, -0) ? "0" : String(r);
+  const n = kind === "angle" ? (Object.is(r, -0) ? "0" : String(r)) : lengthText(value, units);
   return prefix + (kind === "radius" ? `R${n}` : kind === "diameter" ? `Ø${n}` : kind === "angle" ? `${n}°` : n);
 }
 

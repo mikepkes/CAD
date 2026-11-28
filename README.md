@@ -597,6 +597,7 @@ straight from a URL:
 ?mode=customize&example=crane          # a paper crane from one square (0 flat … 11 done): square base, petal folds, neck and tail (inside reverse folds), head, wings; paper size slider
 ?mode=customize&example=popup-box      # a pop-up card with a box fold cut into it, on one `open` slider (0 closed … 180 open flat); card and box size sliders
 ?mode=customize&example=popup-card     # a pop-up greeting card: a figure on a box, a step within a step, a box at the foot, all rising on `open`
+?mode=customize&example=clip          # a one-piece wooden spring clip bandsawn from two laminated sticks and a filler; inch sliders, a wood dropdown, plans in inches (add &view=plans to open on them)
 ?mode=customize&example=handlebar      # a riser-bar cockpit from organic surfaces: a bar swept on a 3D spline with a tapering section, winged grips with a wrapped hex pattern; width, rise, sweep, grip and stem sliders
 ?mode=customize&example=walker         # a Jansen wind-walker: one crank, a six-throw crankshaft, twelve eleven-bar legs 60° apart; `t` turns the crank, `s` scales it
 ?mode=customize&example=motor          # a motor to design a mount round: NEMA 8–42 steppers, micro to ¼-scale hobby servos, 40–130 mm servo motors; length, shaft (D-cut, double-D, keyed, double-ended) and wiring (connector or cable, side or back)
@@ -616,6 +617,23 @@ travel between its stops; a ball joint's heading round the edge of its cone —
 and fails if any two bodies interpenetrate or the build errors, so a value
 that would jam or break the mechanism is flagged before you print it. A joint
 a coupling drives follows its driver through the sweep.
+
+A design that publishes its shop drawing (`drawing.publish`) gets two views in
+the viewer, **3D model** and **Plans**, switched by links at the top left. The
+view is part of the address: `&view=plans` opens straight on the plans, so the
+drawing can be sent on its own, and Back returns to the other view. The Plans
+page shows the sheet and the cut list, redrawn as the sliders move, in **US
+(inches, as fractions to 1/64) or metric** (`drawing.publish { units }` sets the
+design's own; the switch on the page overrides it and goes in the link as
+`&units=`). `drawing.publish { designer }` credits the designer in the sheet's title
+block and on every pattern sheet. Its downloads are plain buttons: the sheet as a **PDF** (also on the
+controls card, from either view) or SVG, the cut list as CSV, and a **full-size
+pattern** PDF: the largest view at 1 : 1 on US Letter or A4, with a 100 mm and a
+3 in ruler on every sheet to check the printer didn't scale it. A view larger
+than one sheet is tiled over several that overlap by 15 mm, with matching
+lettered registration marks in the overlaps and a map of where each sheet goes
+(`src/core/patternPages.ts`; over MCP, `shop_drawing { units, pattern }`). The
+sheet itself carries a print-check bar and the scale its views print at on A4.
 
 A **named choice** (an enum, such as the star box's print `material`) is a
 dropdown of names whose value is the chosen index, 0, 1, 2…. Other parameters

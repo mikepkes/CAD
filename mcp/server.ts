@@ -453,7 +453,8 @@ export function createCadMcpServer(opts: PlaneGCSOptions = {}) {
       description:
         "The shop drawing as it stands: its views (front, top, right, and any section or detail views, with their ids), each placed dimension's value and text, or why it is broken (its geometry gone), and the sections and details. " +
         "With `view`, also what can be dimensioned there: the model's edges and corners by topological name, each with where it sits in that view (view mm: u right, v up; a straight edge as its two ends, a circle as its centre and radius) — `near` {u,v} lists the closest first (default 40 of them). " +
-        "Pass those refs to drawing.addDimension. `svg` true returns the sheet's SVG too.",
+        "Pass those refs to drawing.addDimension. `svg` true returns the sheet's SVG too. `units` mm or in writes the sheet (and the dimensions' text) in millimetres or inches; the default is the drawing's own (drawing.publish). " +
+        "`pattern` also returns the full-size (1 : 1) pattern of a view (default the largest) for printing on `paper` letter or a4: how many sheets across and down, the registration marks shared by overlapping sheets and, with `svg`, each sheet's SVG (in mm: print at 100 %).",
       inputSchema: {
         type: "object",
         properties: {
@@ -461,15 +462,19 @@ export function createCadMcpServer(opts: PlaneGCSOptions = {}) {
           near: { type: "object", properties: { u: { type: "number" }, v: { type: "number" } }, description: "List the refs nearest this view point first." },
           limit: { type: "number", description: "How many refs (default 40)." },
           svg: { type: "boolean" },
+          units: { type: "string", enum: ["mm", "in"], description: "Write lengths in millimetres or inches (default the drawing's own)." },
+          pattern: { type: "object", description: "Also make the full-size pattern.", properties: { view: { type: "string", enum: ["front", "top", "right"] }, paper: { type: "string", enum: ["letter", "a4"] } } },
         },
       },
-      handler: async (args: { view?: string; near?: { u: number; v: number }; limit?: number; svg?: boolean }) => {
+      handler: async (args: { view?: string; near?: { u: number; v: number }; limit?: number; svg?: boolean; units?: string; pattern?: { view?: string; paper?: string } }) => {
         await ensureKernel();
         const doc = session.doc;
-        const d = await geometry.drawing(doc, { title: doc.drawing?.title ?? "Shop drawing", units: "mm" });
+        const d = await geometry.drawing(doc, { title: doc.drawing?.title ?? "Shop drawing", units: args.units, ...(args.pattern ? { pattern: args.pattern } : {}) });
         const r1 = (v: number) => Math.round(v * 10) / 10;
         const out: Record<string, unknown> = {
           ok: true,
+          units: d.units,
+          ...(d.designer ? { designer: d.designer } : {}),
           views: d.sheet.views.map((v) => ({ id: v.id, label: v.label, kind: v.kind, ...(v.base ? { base: v.base } : {}), scale: round6(v.scale) })),
           dimensions: d.sheet.dimensions,
           sections: doc.drafting?.sections ?? [],
@@ -492,6 +497,10 @@ export function createCadMcpServer(opts: PlaneGCSOptions = {}) {
           out.refCount = picks.length;
         }
         if (args.svg) out.svg = d.svg;
+        if (d.pattern) {
+          const { pages, ...layout } = d.pattern;
+          out.pattern = { ...rounded(layout), sheets: pages.map((p, i) => ({ sheet: i + 1, row: p.row + 1, column: p.col + 1, ...(args.svg ? { svg: p.svg } : {}) })) };
+        }
         return out;
       },
     },

@@ -1062,7 +1062,6 @@ export class SceneManager {
     if (opts.rollDeg) cam.rotateZ((opts.rollDeg * Math.PI) / 180); // about the view axis
     cam.updateProjectionMatrix();
 
-    const rt = new THREE.WebGLRenderTarget(width, height);
     // Hide the big origin-plane overlays (keep grid + axes for context unless `clean`).
     const restoreOverlays = opts.clean ? this.hideOverlays() : null;
     const planesVisible = this.planeGroup.visible;
@@ -1077,28 +1076,24 @@ export class SceneManager {
     const fill = new THREE.DirectionalLight(0xbfd4ff, 0.45);
     fill.position.copy(center).add(new THREE.Vector3(-radius * 2, radius, radius * 0.5));
     this.scene.add(key, fill);
-    this.renderer.setRenderTarget(rt);
-    this.renderer.render(this.scene, cam);
-    const buf = new Uint8Array(width * height * 4);
-    this.renderer.readRenderTargetPixels(rt, 0, 0, width, height, buf);
+    // Drawn on the canvas itself, at the size asked for, and read back before the browser paints: the still
+    // then goes through the same output as the screen (tone mapping, sRGB, antialiasing). A render target
+    // gets none of those from three.js, so a still read from one came out linear: dark woods nearly black.
     this.renderer.setRenderTarget(null);
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(width, height, false);
+    this.renderer.render(this.scene, cam);
+    const base64 = this.renderer.domElement.toDataURL("image/png").split(",")[1];
     this.scene.remove(key, fill);
     this.planeGroup.visible = planesVisible;
     this.sketchGroup.visible = sketchVisible;
     restoreOverlays?.();
-    rt.dispose();
-    this.invalidate(); // the on-screen frame is as it was, but a render changed GL state
-
-    const canvas = document.createElement("canvas");
-    canvas.width = width; canvas.height = height;
-    const ctx = canvas.getContext("2d")!;
-    const img = ctx.createImageData(width, height);
-    for (let y = 0; y < height; y++) {
-      const src = (height - 1 - y) * width * 4; // readPixels is bottom-up
-      img.data.set(buf.subarray(src, src + width * 4), y * width * 4);
-    }
-    ctx.putImageData(img, 0, 0);
-    return { base64: canvas.toDataURL("image/png").split(",")[1], width, height, view };
+    // the canvas back to the view's size, and the user's frame redrawn on it
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.onResize();
+    this.renderer.render(this.scene, this.camera);
+    this.invalidate();
+    return { base64, width, height, view };
   }
 
   /** Project a world point to client (screen) coordinates. */
