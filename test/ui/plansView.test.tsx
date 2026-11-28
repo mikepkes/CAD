@@ -14,9 +14,9 @@ afterEach(() => { act(() => useStore.setState({ drawing: null, drawingUnits: nul
 
 /** The page with a drawn sheet: opening it is stubbed (no kernel here) to put `units`' sheet in the store. */
 function show(units: "mm" | "in" = "in") {
-  const openDrawing = vi.fn(async () => { useStore.setState({ drawing: { svg: `<svg data-test="sheet-${useStore.getState().drawingUnits ?? units}"></svg>`, parts, title: "Wooden tongs", units: useStore.getState().drawingUnits ?? units, designer: "Keith Olive" } }); });
+  const openDrawing = vi.fn(async () => { useStore.setState({ drawing: { svg: `<svg data-test="sheet-${useStore.getState().drawingUnits ?? units}"></svg>`, parts, title: "Wooden clip", units: useStore.getState().drawingUnits ?? units, designer: "Keith Olive" } }); });
   useStore.setState({ openDrawing });
-  render(<PlansView title="Wooden tongs" />);
+  render(<PlansView title="Wooden clip" />);
   return openDrawing;
 }
 
@@ -25,9 +25,9 @@ describe("the viewer's plans page", () => {
     const open = show("in");
     await waitFor(() => expect(document.querySelector("[data-test=sheet-in]")).toBeTruthy());
     expect(open).toHaveBeenCalled();
-    expect(screen.getByRole("main", { name: "Wooden tongs: plans" })).toBeTruthy();
+    expect(screen.getByRole("main", { name: "Wooden clip: plans" })).toBeTruthy();
     expect(screen.getByText("Designed by Keith Olive")).toBeTruthy();
-    expect(screen.getByRole("img", { name: /Shop drawing of Wooden tongs.*inches/ })).toBeTruthy();
+    expect(screen.getByRole("img", { name: /Shop drawing of Wooden clip.*inches/ })).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: "T × W × L (in)" })).toBeTruthy();
     expect(screen.getByText("1/8 × 3/4 × 1 5/8")).toBeTruthy();
   });
@@ -48,8 +48,8 @@ describe("the viewer's plans page", () => {
     const group = await screen.findByRole("group", { name: "Download the drawing" });
     expect([...group.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Download PDF", "Full-size pattern (PDF)", "Download SVG", "Cut list (CSV)"]);
     fireEvent.click(screen.getByRole("button", { name: "Download PDF" }));
-    await waitFor(() => expect(useStore.getState().toast).toEqual({ kind: "info", text: "Saved wooden-tongs.pdf" }));
-    expect(saveBlob).toHaveBeenCalledWith("wooden-tongs.pdf", expect.any(Blob));
+    await waitFor(() => expect(useStore.getState().toast).toEqual({ kind: "info", text: "Saved wooden-clip.pdf" }));
+    expect(saveBlob).toHaveBeenCalledWith("wooden-clip.pdf", expect.any(Blob));
   });
 
   it("saves the full-size pattern on the units' paper (or the one picked), and says how many sheets", async () => {
@@ -60,7 +60,7 @@ describe("the viewer's plans page", () => {
     const paper = await screen.findByRole("combobox", { name: "Paper for the full-size pattern" }) as HTMLSelectElement;
     expect(paper.value).toBe("letter"); // inches: US Letter
     fireEvent.click(screen.getByRole("button", { name: "Full-size pattern (PDF)" }));
-    await waitFor(() => expect(saveBlob).toHaveBeenCalledWith("wooden-tongs-full-size-letter.pdf", expect.any(Blob)));
+    await waitFor(() => expect(saveBlob).toHaveBeenCalledWith("wooden-clip-full-size-letter.pdf", expect.any(Blob)));
     expect(drawingPattern).toHaveBeenCalledWith({ paper: "letter" });
     expect(vi.mocked(pagesPdf).mock.calls[0][0]).toHaveLength(2);
     expect(useStore.getState().toast?.text).toMatch(/2 sheets \(2 across, 1 down\) to join at the lettered marks/);

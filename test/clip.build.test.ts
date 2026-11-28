@@ -1,6 +1,6 @@
-// Wooden spring tongs from a shop sketch (test/tongs.model.ts): two laminated sticks and a filler, glued up and
+// A one-piece wooden spring clip from a shop sketch (test/clip.model.ts): two laminated sticks and a filler, glued up and
 // bandsawn to a pattern. Builds the bundled example and checks it against the sketch's sizes.
-//   BUILD_TONGS=/abs/out npx vitest run test/tongs.build.test.ts
+//   BUILD_CLIP=/abs/out npx vitest run test/clip.build.test.ts
 import { describe, it, beforeAll, expect } from "vitest";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -11,10 +11,10 @@ import { collideFeatures, evaluateFeatures, GeometryCache } from "../src/core/fe
 import { placeComponentSketches } from "../src/core/recompute";
 import { resolveParameters } from "../src/core/parameters";
 import { cutList, drawingModel, drawingSheet, fullSizePattern } from "../src/core/drawings";
-import { buildTongs, annotateTongs, TONGS } from "./tongs.model";
+import { buildClip, annotateClip, CLIP } from "./clip.model";
 import type { CadSession } from "../src/core/command/session";
 
-const OUT = process.env.BUILD_TONGS || "";
+const OUT = process.env.BUILD_CLIP || "";
 const wasm = readFileSync(fileURLToPath(new URL("../node_modules/replicad-opencascadejs/dist/replicad_single.wasm", import.meta.url)));
 const cache = new GeometryCache();
 const IN = 25.4;
@@ -25,28 +25,28 @@ function built(s: CadSession) {
   return { scope, solids: evaluateFeatures(s.doc, scope, cache) };
 }
 
-describe("wooden tongs (laminated sticks + filler, sawn to a pattern)", () => {
+describe("wooden clip (laminated sticks + filler, sawn to a pattern)", () => {
   beforeAll(async () => { await initKernel({ wasmBinary: wasm }); }, 60000);
 
   it("builds to the sketch's sizes, dimensions its drawing, and follows its sliders", async () => {
     const s = realSession();
-    const ids = await buildTongs(s);
+    const ids = await buildClip(s);
     await s.recompute();
-    await annotateTongs(s, ids, cache);
-    if (OUT) writeFileSync(`${OUT}/tongs.vibecad.json`, serializeDocument(s.doc));
-    expectCommittedExample(s, "tongs");
+    await annotateClip(s, ids, cache);
+    if (OUT) writeFileSync(`${OUT}/clip.vibecad.json`, serializeDocument(s.doc));
+    expectCommittedExample(s, "clip");
     for (const k of Object.values(s.doc.sketches)) expect(k.status.fullyConstrained, k.name).toBe(true);
 
     const { scope, solids } = built(s);
     const A = solids[ids.bodies.upper], B = solids[ids.bodies.lower], F = solids[ids.bodies.filler];
     for (const b of [A, B, F]) { expect(b.error).toBeUndefined(); expect(b.mesh).toBeTruthy(); }
     // 8-1/2 long, 3/4 wide; the filler 1/8 × 3/4 × 1-5/8, the legs lying on it
-    expect(A.bounds!.max.x).toBeCloseTo(TONGS.length * IN, 3);
-    expect(A.bounds!.max.y - A.bounds!.min.y).toBeCloseTo(TONGS.width * IN, 3);
-    expect(F.bounds!.max.x - F.bounds!.min.x).toBeCloseTo(TONGS.fillerLength * IN, 3);
-    expect(F.bounds!.max.z - F.bounds!.min.z).toBeCloseTo(TONGS.gap * IN, 3);
-    expect(A.bounds!.min.z).toBeCloseTo(TONGS.gap * IN / 2, 3);
-    expect(A.bounds!.max.z - A.bounds!.min.z).toBeCloseTo(TONGS.tip * IN, 3); // the tip is its highest point
+    expect(A.bounds!.max.x).toBeCloseTo(CLIP.length * IN, 3);
+    expect(A.bounds!.max.y - A.bounds!.min.y).toBeCloseTo(CLIP.width * IN, 3);
+    expect(F.bounds!.max.x - F.bounds!.min.x).toBeCloseTo(CLIP.fillerLength * IN, 3);
+    expect(F.bounds!.max.z - F.bounds!.min.z).toBeCloseTo(CLIP.gap * IN, 3);
+    expect(A.bounds!.min.z).toBeCloseTo(CLIP.gap * IN / 2, 3);
+    expect(A.bounds!.max.z - A.bounds!.min.z).toBeCloseTo(CLIP.tip * IN, 3); // the tip is its highest point
     // the two legs are mirror images
     expect(B.volume!).toBeCloseTo(A.volume!, 2);
     expect(B.bounds!.min.z).toBeCloseTo(-A.bounds!.max.z, 4);
@@ -54,12 +54,12 @@ describe("wooden tongs (laminated sticks + filler, sawn to a pattern)", () => {
     expect(collideFeatures(s.doc, scope).overlaps.filter((c) => c.volume > 1e-3)).toEqual([]);
     expect(cutList(s.doc, scope, solids).map((r) => `${r.qty} ${r.part} ${r.material}`)).toEqual(["2 Side piece Walnut", "1 Filler Maple"]);
 
-    // the drawing: width; handle detail (filler from the round's centre, leg 5/16, filler 1/8, 3/4 across,
+    // the drawing: width; closed-end detail (filler from the round's centre, leg 5/16, filler 1/8, 3/4 across,
     // R 3/8); tip detail (waist, its distance from the end, the sweep's start, the tip's rise, its flat)
     // It is published in inches, as the sketch is; the same sheet can be asked for in millimetres.
     const drawn = (units?: string) => {
       const b = built(s);
-      const { svg, sheet } = drawingSheet(s.doc, b.scope, { title: "Wooden tongs", ...(units ? { units } : {}) }, b.solids, drawingModel(s.doc, b.scope, cache));
+      const { svg, sheet } = drawingSheet(s.doc, b.scope, { title: "Wooden clip", ...(units ? { units } : {}) }, b.solids, drawingModel(s.doc, b.scope, cache));
       return { svg, values: sheet.dimensions.map((d) => d.broken ?? d.text) };
     };
     const at0 = drawn();
@@ -74,7 +74,7 @@ describe("wooden tongs (laminated sticks + filler, sawn to a pattern)", () => {
     expect(mm.values).toEqual(["19", "31.8", "7.9", "3.2", "19.1", "R9.5", "5.6", "31.8", "15.7", "11.2", "3.2"]);
     expect(mm.svg).toContain(">215.9<");
     expect(mm.svg).toContain("this bar is 50 mm");
-    if (OUT) { writeFileSync(`${OUT}/tongs.drawing.svg`, at0.svg); writeFileSync(`${OUT}/tongs.drawing.mm.svg`, mm.svg); }
+    if (OUT) { writeFileSync(`${OUT}/clip.drawing.svg`, at0.svg); writeFileSync(`${OUT}/clip.drawing.mm.svg`, mm.svg); }
 
     // the full-size pattern: the side (front) view, which fits one landscape Letter sheet at 1 : 1
     const pattern = fullSizePattern(s.doc, scope, {}, solids);
@@ -84,18 +84,18 @@ describe("wooden tongs (laminated sticks + filler, sawn to a pattern)", () => {
     expect(pattern.pages[0].svg).toContain('width="279.4mm" height="215.9mm"');
     expect(pattern.pages[0].svg).toContain("outline 8 1/2 × 1.005 in");
     expect(pattern.pages[0].svg).toContain("full size 1 : 1 · designed by Keith Olive");
-    if (OUT) pattern.pages.forEach((pg, i) => writeFileSync(`${OUT}/tongs.pattern.${i + 1}.svg`, pg.svg));
+    if (OUT) pattern.pages.forEach((pg, i) => writeFileSync(`${OUT}/clip.pattern.${i + 1}.svg`, pg.svg));
     // a 12 in pair is longer than a sheet: two sheets, with registration marks in their overlap
     await s.dispatch("parameter.set", { name: "length", expression: "12" }); await s.recompute();
     const long = fullSizePattern(s.doc, built(s).scope, {}, built(s).solids);
     expect(long).toMatchObject({ cols: 2, rows: 1 });
     expect(long.reticles).toEqual([{ label: "A", sheets: [1, 2] }]);
-    if (OUT) long.pages.forEach((pg, i) => writeFileSync(`${OUT}/tongs12.pattern.${i + 1}.svg`, pg.svg));
-    await s.dispatch("parameter.set", { name: "length", expression: String(TONGS.length) }); await s.recompute();
+    if (OUT) long.pages.forEach((pg, i) => writeFileSync(`${OUT}/clip12.pattern.${i + 1}.svg`, pg.svg));
+    await s.dispatch("parameter.set", { name: "length", expression: String(CLIP.length) }); await s.recompute();
 
     // sliders: a longer pair with stouter legs, and the drawing reads the new sizes
     const set = async (name: string, v: number) => { await s.dispatch("parameter.set", { name, expression: String(v) }); await s.recompute(); };
-    await set("length", 10); await set("handle", 0.5); await set("gap", 0.25);
+    await set("length", 10); await set("root", 0.5); await set("gap", 0.25);
     const b1 = built(s).solids;
     expect(b1[ids.bodies.upper].bounds!.max.x).toBeCloseTo(254, 3);
     expect(b1[ids.bodies.upper].volume!).toBeGreaterThan(A.volume! * 1.3);
@@ -103,7 +103,7 @@ describe("wooden tongs (laminated sticks + filler, sawn to a pattern)", () => {
     expect(drawn().values.slice(0, 6)).toEqual(["3/4", "1", "1/2", "1/4", "1 1/4", "R5/8"]);
 
     // the stouter variant in the photographs
-    await set("length", 8.5); await set("handle", TONGS.handle); await set("gap", TONGS.gap);
+    await set("length", 8.5); await set("root", CLIP.root); await set("gap", CLIP.gap);
     await s.setActiveConfiguration("As photographed");
     const b2 = built(s).solids;
     expect(b2[ids.bodies.upper].error).toBeUndefined();

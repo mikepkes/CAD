@@ -597,7 +597,7 @@ straight from a URL:
 ?mode=customize&example=crane          # a paper crane from one square (0 flat … 11 done): square base, petal folds, neck and tail (inside reverse folds), head, wings; paper size slider
 ?mode=customize&example=popup-box      # a pop-up card with a box fold cut into it, on one `open` slider (0 closed … 180 open flat); card and box size sliders
 ?mode=customize&example=popup-card     # a pop-up greeting card: a figure on a box, a step within a step, a box at the foot, all rising on `open`
-?mode=customize&example=tongs          # wooden spring tongs bandsawn from two laminated sticks and a filler; inch sliders, a wood dropdown, plans in inches (add &view=plans to open on them)
+?mode=customize&example=clip          # a one-piece wooden spring clip bandsawn from two laminated sticks and a filler; inch sliders, a wood dropdown, plans in inches (add &view=plans to open on them)
 ?mode=customize&example=handlebar      # a riser-bar cockpit from organic surfaces: a bar swept on a 3D spline with a tapering section, winged grips with a wrapped hex pattern; width, rise, sweep, grip and stem sliders
 ?mode=customize&example=walker         # a Jansen wind-walker: one crank, a six-throw crankshaft, twelve eleven-bar legs 60° apart; `t` turns the crank, `s` scales it
 ?mode=customize&example=motor          # a motor to design a mount round: NEMA 8–42 steppers, micro to ¼-scale hobby servos, 40–130 mm servo motors; length, shaft (D-cut, double-D, keyed, double-ended) and wiring (connector or cable, side or back)

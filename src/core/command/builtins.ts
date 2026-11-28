@@ -1188,7 +1188,7 @@ export const BUILTINS: CommandDef<any>[] = [
         off: { type: "boolean", description: "Withdraw the drawing." },
       },
     },
-    examples: [{ note: "Publish the shop drawing", params: { title: "Roubo workbench" } }, { note: "A drawing in inches, crediting its designer", params: { title: "Wooden tongs", units: "in", designer: "Keith Olive" } }],
+    examples: [{ note: "Publish the shop drawing", params: { title: "Roubo workbench" } }, { note: "A drawing in inches, crediting its designer", params: { title: "Wooden clip", units: "in", designer: "Keith Olive" } }],
     apply(draft, p: { title?: string; units?: "mm" | "in"; designer?: string; off?: boolean }) {
       if (p.off) { draft.drawing = undefined; return { message: "Drawing withdrawn" }; }
       const root = draft.components[draft.rootComponentId]?.name;
