@@ -1991,9 +1991,12 @@ export class SceneManager {
   private materialFor(s: SolidView): THREE.Material {
     const spec = s.material!;
     if (spec.kind === "wood") {
-      const key = "w:" + (s.id ?? JSON.stringify(spec));
+      // one material per body, for the wood it is now: when the body's wood changes (a material that follows a
+      // choice parameter, a material edit) the one made for its old wood goes, and a new one is made
+      const look = JSON.stringify(spec), key = "w:" + (s.id ?? look);
       let m = this.matCache.get(key);
-      if (!m) { m = createMaterial(spec, s.woodFrame); m.userData.cached = true; this.matCache.set(key, m); }
+      if (m && m.userData.woodSpec !== look) { m.dispose(); this.matCache.delete(key); m = undefined; }
+      if (!m) { m = createMaterial(spec, s.woodFrame); m.userData.cached = true; m.userData.woodSpec = look; this.matCache.set(key, m); }
       const u = m.userData.woodUniforms as { uAxis: { value: THREE.Vector3 }; uPith: { value: THREE.Vector3 } } | undefined;
       if (u && s.woodFrame) { u.uAxis.value.set(...s.woodFrame.axis); u.uPith.value.set(...s.woodFrame.pith); }
       return m;
