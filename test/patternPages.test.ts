@@ -2,7 +2,7 @@
 // sheets with registration marks shared across each overlap; rulers on every sheet to check the print's scale.
 // And the units a drawing is written in.
 import { describe, it, expect } from "vitest";
-import { PAPERS, PATTERN, patternLayout, patternPages, paperFor } from "../src/core/patternPages";
+import { PAPERS, PATTERN, patternLayout, patternPages, paperFor, sheetPages } from "../src/core/patternPages";
 import { dimensionText, inchText, lengthText, type Seg } from "../src/core/drawingAnnotations";
 import { pdfWithImages } from "../src/ui/pdf";
 import { realSession } from "./helpers";
@@ -132,6 +132,22 @@ describe("the full-size pattern", () => {
     expect(set.reticles.some((r) => r.sheets.length === 4)).toBe(true);
     expect(set.reticles.every((r) => r.sheets.length >= 2)).toBe(true);
     expect(new Set(set.reticles.map((r) => r.label)).size).toBe(set.reticles.length);
+  });
+
+  it("tiles a whole drawing sheet the same way: each sheet a window onto it, at the sheet's own scale", () => {
+    // a drawing 400 × 300 mm whose viewBox is in paper units, 2 to the mm
+    const sheet = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" font-family="Arial"><rect id="content" width="800" height="600"/></svg>`;
+    const set = sheetPages(sheet, 400, 300, { title: "Bench", units: "mm", paper: "a4" });
+    expect(set).toMatchObject({ width: 400, height: 300, cols: 2, rows: 2 });
+    expect(set.pages[0].svg).toContain("Bench · full-size drawing, views 1 : 1");
+    expect(set.pages[0].svg).toContain("drawing 400 × 300 mm");
+    const win = (svg: string) => { const m = svg.match(/class="sheet-window" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" viewBox="([\d.\- ]+)"/)!; return { w: Number(m[3]), h: Number(m[4]), box: m[5].split(" ").map(Number) }; };
+    const a = win(set.pages[0].svg), b = win(set.pages[1].svg);
+    expect(a.box[2] / a.w).toBeCloseTo(2, 6);                // two sheet units to the printed mm: true size
+    expect(a.box[3] / a.h).toBeCloseTo(2, 6);
+    expect(b.box[0] - a.box[0]).toBeCloseTo((set.tileW - PATTERN.overlap) * 2, 2); // the next window, one step along
+    expect(set.pages.every((p) => p.svg.includes('id="content"'))).toBe(true);
+    expect(set.reticles.some((r) => r.sheets.length === 4)).toBe(true);
   });
 
   it("goes into one PDF, a page per sheet at the paper's size", () => {

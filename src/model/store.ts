@@ -447,7 +447,7 @@ export interface AppState {
   /** Choose the drawing's units; an open drawing is redrawn in them. */
   setDrawingUnits: (units: DrawingUnits) => void;
   /** The full-size (1 : 1) pattern of a view, tiled over sheets of `paper` with registration marks. */
-  drawingPattern: (opts?: { view?: string; paper?: string }) => Promise<NonNullable<ShopDrawing["pattern"]>>;
+  drawingPattern: (opts?: { view?: string; paper?: string; whole?: boolean }) => Promise<NonNullable<ShopDrawing["pattern"]>>;
   /** The long-press selection picker: everything under the cursor, nearest first; null when closed. */
   pickMenu: { screen: { x: number; y: number }; items: PickItem[] } | null;
   openPickMenu: (screen: { x: number; y: number }, hits: Parameters<typeof pickItems>[0]) => void;

@@ -46,8 +46,8 @@ const tilesFor = (size: number, tile: number, overlap: number) => (size <= tile 
 
 /** How a `w` × `h` mm outline goes on `paper`: the orientation that takes fewer sheets (landscape for a wide
  *  outline when both take the same), and how many across and down. */
-export function patternLayout(w: number, h: number, paper: PaperId = "a4"): PatternLayout {
-  const P = PAPERS[paper], { margin, header, footer, overlap, pad } = PATTERN;
+export function patternLayout(w: number, h: number, paper: PaperId = "a4", pad = PATTERN.pad): PatternLayout {
+  const P = PAPERS[paper], { margin, header, footer, overlap } = PATTERN;
   const fit = (landscape: boolean): PatternLayout => {
     const pageW = landscape ? P.h : P.w, pageH = landscape ? P.w : P.h;
     const tileW = pageW - 2 * margin, tileH = pageH - 2 * margin - header - footer;
@@ -79,21 +79,26 @@ function rulerSvg(x: number, y: number, unit: number, n: number, sub: number, na
   return out.join("");
 }
 
-/** The sheets of a full-size pattern of `segs` (a view's lines, mm, u right / v up). */
-export function patternPages(segs: Seg[], opts: PatternOptions = {}): PatternSet {
-  const units = opts.units === "in" ? "in" : "mm", title = opts.title ?? "Pattern";
-  let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
-  for (const [a, b] of segs) for (const p of [a, b]) { minU = Math.min(minU, p[0]); maxU = Math.max(maxU, p[0]); minV = Math.min(minV, p[1]); maxV = Math.max(maxV, p[1]); }
-  if (!Number.isFinite(minU)) { minU = maxU = minV = maxV = 0; }
-  const width = maxU - minU, height = maxV - minV;
-  const L = patternLayout(width, height, opts.paper ?? paperFor(units));
+/** What a set of sheets shows, drawn a window at a time: `draw` returns the SVG for the window whose top-left is
+ *  (x0, y0) on the joined grid (mm, y down), placed with its top-left at (wx, wy) on the sheet; (ox, oy) is where
+ *  the content's own top-left sits on the grid. */
+interface Tiled {
+  width: number; height: number; pad: number;
+  /** After the title in the heading ("Front view · full size 1 : 1"), and what the size is of ("outline"). */
+  heading: string; sized: string;
+  draw: (w: { n: number; x0: number; y0: number; wx: number; wy: number; ox: number; oy: number; tileW: number; tileH: number }) => string;
+}
+
+/** Sheets of `paper` covering `t`, at true size: one when it fits, else overlapping ones with registration marks
+ *  in the overlaps, each with its heading, the map of the sheets and the print-check rulers. */
+function tilePages(t: Tiled, opts: PatternOptions): PatternSet {
+  const units = opts.units === "in" ? "in" : "mm", title = opts.title ?? "Pattern", { width, height } = t;
+  const L = patternLayout(width, height, opts.paper ?? paperFor(units), t.pad);
   const { margin, header, overlap } = PATTERN, { cols, rows, tileW, tileH, pageW, pageH } = L;
   const stepX = tileW - overlap, stepY = tileH - overlap;
-  // the grid the sheets make once joined, with the outline centred in it
+  // the grid the sheets make once joined, with the content centred in it
   const gridW = cols > 1 ? cols * stepX + overlap : tileW, gridH = rows > 1 ? rows * stepY + overlap : tileH;
-  const ox = (gridW - width) / 2 - minU, oy = (gridH - height) / 2 + maxV;
-  const G = (p: P2): P2 => [ox + p[0], oy - p[1]];
-  const lines = segs.map(([a, b]) => [G(a), G(b)] as Seg);
+  const ox = (gridW - width) / 2, oy = (gridH - height) / 2;
 
   // registration marks: in each overlap between columns, at every row's middle and at the rows' overlaps
   // (those print on four sheets); and in each overlap between rows, at every column's middle
@@ -117,27 +122,20 @@ export function patternPages(segs: Seg[], opts: PatternOptions = {}): PatternSet
     o.push(`<rect x="0" y="0" width="${r2(pageW)}" height="${r2(pageH)}" fill="#ffffff"/>`);
     // heading: what it is, which sheet, and the map of the sheets
     const where = count > 1 ? `Sheet ${n} of ${count} (row ${row + 1}, column ${col + 1})` : "One sheet";
-    o.push(`<text x="${margin}" y="${margin + 4.5}" font-size="4.2" font-weight="bold" fill="#111">${esc(title)}${opts.label ? ` · ${esc(opts.label)} view` : ""} · full size 1 : 1${opts.designer ? ` · designed by ${esc(opts.designer)}` : ""}</text>`);
-    o.push(`<text x="${margin}" y="${margin + 10}" font-size="2.9" fill="#444">${where} · outline ${esc(size)} · print at 100 % (“Actual size”), not “Fit to page”</text>`);
+    o.push(`<text x="${margin}" y="${margin + 4.5}" font-size="4.2" font-weight="bold" fill="#111">${esc(title)} · ${esc(t.heading)}${opts.designer ? ` · designed by ${esc(opts.designer)}` : ""}</text>`);
+    o.push(`<text x="${margin}" y="${margin + 10}" font-size="2.9" fill="#444">${where} · ${esc(t.sized)} ${esc(size)} · print at 100 % (“Actual size”), not “Fit to page”</text>`);
     if (count > 1) {
       const cw = 5, ch = 3.6, mx = pageW - margin - cols * cw, my = margin;
       for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) o.push(`<rect class="map${r === row && c === col ? " map-here" : ""}" x="${r2(mx + c * cw)}" y="${r2(my + r * ch)}" width="${cw}" height="${ch}" fill="${r === row && c === col ? "#111" : "#fff"}" stroke="#111" stroke-width="0.2"/>`);
     }
     // the window, and where the neighbouring sheets' windows end inside it
     o.push(`<rect x="${wx}" y="${wy}" width="${r2(tileW)}" height="${r2(tileH)}" fill="none" stroke="#999" stroke-width="0.15"/>`);
+    o.push(t.draw({ n, x0, y0, wx, wy, ox, oy, tileW, tileH }));
     const dash = (x1: number, y1: number, x2: number, y2: number) => o.push(`<line class="overlap" x1="${r2(x1)}" y1="${r2(y1)}" x2="${r2(x2)}" y2="${r2(y2)}" stroke="#999" stroke-width="0.15" stroke-dasharray="2 1.5"/>`);
     if (col > 0) dash(wx + overlap, wy, wx + overlap, wy + tileH);
     if (col < cols - 1) dash(wx + tileW - overlap, wy, wx + tileW - overlap, wy + tileH);
     if (row > 0) dash(wx, wy + overlap, wx + tileW, wy + overlap);
     if (row < rows - 1) dash(wx, wy + tileH - overlap, wx + tileW, wy + tileH - overlap);
-    // the outline, clipped to the window
-    o.push(`<clipPath id="win${n}"><rect x="${wx}" y="${wy}" width="${r2(tileW)}" height="${r2(tileH)}"/></clipPath>`);
-    o.push(`<g class="outline" clip-path="url(#win${n})" stroke="#111" stroke-width="0.3" stroke-linecap="round">`);
-    for (const [a, b] of lines) {
-      if (Math.max(a[0], b[0]) < x0 || Math.min(a[0], b[0]) > x0 + tileW || Math.max(a[1], b[1]) < y0 || Math.min(a[1], b[1]) > y0 + tileH) continue;
-      o.push(`<line x1="${X(a[0])}" y1="${Y(a[1])}" x2="${X(b[0])}" y2="${Y(b[1])}"/>`);
-    }
-    o.push(`</g>`);
     for (const m of reticles) {
       if (m.x < x0 - 1e-6 || m.x > x0 + tileW + 1e-6 || m.y < y0 - 1e-6 || m.y > y0 + tileH + 1e-6) continue;
       m.sheets.push(n);
@@ -153,4 +151,41 @@ export function patternPages(segs: Seg[], opts: PatternOptions = {}): PatternSet
     pages.push({ svg: o.join("\n"), w: pageW, h: pageH, row, col });
   }
   return { ...L, width, height, pages, reticles: reticles.map(({ label, sheets }) => ({ label, sheets })) };
+}
+
+/** The sheets of a full-size pattern of `segs` (a view's lines, mm, u right / v up). */
+export function patternPages(segs: Seg[], opts: PatternOptions = {}): PatternSet {
+  let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
+  for (const [a, b] of segs) for (const p of [a, b]) { minU = Math.min(minU, p[0]); maxU = Math.max(maxU, p[0]); minV = Math.min(minV, p[1]); maxV = Math.max(maxV, p[1]); }
+  if (!Number.isFinite(minU)) { minU = maxU = minV = maxV = 0; }
+  return tilePages({
+    width: maxU - minU, height: maxV - minV, pad: PATTERN.pad,
+    heading: `${opts.label ? `${opts.label} view · ` : ""}full size 1 : 1`, sized: "outline",
+    // the outline, clipped to the window
+    draw: ({ n, x0, y0, wx, wy, ox, oy, tileW, tileH }) => {
+      const G = (p: P2): P2 => [ox - minU + p[0], oy + maxV - p[1]];
+      const o = [`<clipPath id="win${n}"><rect x="${wx}" y="${wy}" width="${r2(tileW)}" height="${r2(tileH)}"/></clipPath>`,
+        `<g class="outline" clip-path="url(#win${n})" stroke="#111" stroke-width="0.3" stroke-linecap="round">`];
+      for (const sg of segs) {
+        const a = G(sg[0]), b = G(sg[1]);
+        if (Math.max(a[0], b[0]) < x0 || Math.min(a[0], b[0]) > x0 + tileW || Math.max(a[1], b[1]) < y0 || Math.min(a[1], b[1]) > y0 + tileH) continue;
+        o.push(`<line x1="${r2(wx + a[0] - x0)}" y1="${r2(wy + a[1] - y0)}" x2="${r2(wx + b[0] - x0)}" y2="${r2(wy + b[1] - y0)}"/>`);
+      }
+      o.push(`</g>`);
+      return o.join("\n");
+    },
+  }, opts);
+}
+
+/** The sheets of a whole drawing at full size: `svg` is a drawing sheet `w` × `h` mm as it prints (its viewBox in
+ *  any units), shown a window at a time. The drawing's own views, dimensions, details and cut list all come at
+ *  the size they were drawn, so a sheet drawn with its views at 1 : 1 prints them at 1 : 1. */
+export function sheetPages(svg: string, w: number, h: number, opts: PatternOptions = {}): PatternSet {
+  const open = svg.match(/^<svg\b[^>]*>/)?.[0] ?? "", box = open.match(/viewBox="([\d.\-e\s]+)"/)?.[1].trim().split(/\s+/).map(Number) ?? [0, 0, w, h];
+  const inner = svg.slice(open.length).replace(/<\/svg>\s*$/, ""), k = box[2] / w; // the sheet's units per mm
+  return tilePages({
+    width: w, height: h, pad: 0, heading: "full-size drawing, views 1 : 1", sized: "drawing",
+    draw: ({ x0, y0, wx, wy, ox, oy, tileW, tileH }) =>
+      `<svg class="sheet-window" x="${wx}" y="${wy}" width="${r2(tileW)}" height="${r2(tileH)}" viewBox="${r2(box[0] + (x0 - ox) * k)} ${r2(box[1] + (y0 - oy) * k)} ${r2(tileW * k)} ${r2(tileH * k)}" preserveAspectRatio="xMinYMin meet" overflow="hidden" font-family="Helvetica,Arial,sans-serif">${inner}</svg>`,
+  }, opts);
 }

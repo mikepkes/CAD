@@ -22,7 +22,7 @@ import {
   drawingUnits, hatchSegments, lengthText, linearDimSvg, roundText, measureDimension, projectTo, sectionFrame, sectionLineSvg,
   type DrawingRound, type DrawingUnits, type Feature2, type Measured, type P2, type Seg, type ViewFrame,
 } from "./drawingAnnotations";
-import { patternPages, type PaperId, type PatternSet } from "./patternPages";
+import { patternPages, sheetPages, type PaperId, type PatternSet } from "./patternPages";
 import { invert, applyPoint, Rigid } from "../math/transform";
 import type { Vec3 } from "../math/vec";
 import type { Scope } from "../math/expr";
@@ -127,6 +127,16 @@ export function fullSizePattern(doc: CadDocument, scope: Scope, opts: { title?: 
   return { ...patternPages(pick.segs, { title: opts.title ?? doc.drawing?.title ?? "Pattern", units, label: pick.dir[0].toUpperCase() + pick.dir.slice(1), ...(doc.drawing?.designer ? { designer: doc.drawing.designer } : {}), ...(doc.drawing?.round ? { round: doc.drawing.round } : {}), ...(paper ? { paper } : {}) }), view: pick.dir };
 }
 
+/** The whole drawing at full size: the sheet laid out with its views at 1 : 1 (details and sections at their own
+ *  multiple of that), dimensions, cut list and title block included, tiled over Letter or A4 sheets like the
+ *  pattern (registration marks in the overlaps, rulers to check the print). */
+export function fullSizeDrawing(doc: CadDocument, scope: Scope, opts: { title?: string; units?: string; paper?: string } = {}, built?: Record<string, SolidEval>, model?: DrawingModel): PatternSet {
+  const units = sheetUnits(doc, opts.units);
+  const { svg, sheet } = drawingSheet(doc, scope, { title: opts.title ?? doc.drawing?.title, units, fullSize: true }, built, model);
+  const paper: PaperId | undefined = opts.paper === "letter" || opts.paper === "a4" ? opts.paper : undefined;
+  return sheetPages(svg, sheet.size!.w / PAPER_PER_MM, sheet.size!.h / PAPER_PER_MM, { title: opts.title ?? doc.drawing?.title ?? "Drawing", units, ...(doc.drawing?.designer ? { designer: doc.drawing.designer } : {}), ...(doc.drawing?.round ? { round: doc.drawing.round } : {}), ...(paper ? { paper } : {}) });
+}
+
 interface Box2 { minU: number; minV: number; maxU: number; maxV: number; }
 function boundsOf(segs: Seg[]): Box2 {
   const b: Box2 = { minU: Infinity, minV: Infinity, maxU: -Infinity, maxV: -Infinity };
@@ -146,7 +156,9 @@ export interface SheetOptions {
   title?: string; units?: string;
   /** Also make the full-size (1 : 1) pattern of a view, tiled over sheets of `paper` (ShopDrawing.pattern):
    *  `view` front / top / right (default the largest), `paper` letter / a4 (default by the units). */
-  pattern?: { view?: string; paper?: string };
+  pattern?: { view?: string; paper?: string; /** The whole drawing at full size (views, dimensions, details, cut list), not one view's outline. */ whole?: boolean };
+  /** Lay the sheet out with its views at 1 : 1, on a sheet as large as that takes (not A4): for printing tiled. */
+  fullSize?: boolean;
 }
 /** The units a sheet of `doc` is written in when none are asked for. */
 export const sheetUnits = (doc: CadDocument, asked?: string): DrawingUnits => drawingUnits(asked ?? doc.drawing?.units);
@@ -313,9 +325,9 @@ export interface PickTarget { ref: DrawingRef; f: Feature2 }
 export interface DimensionStatus { id: string; view: string; kind: DimensionKind; value?: number; text?: string; broken?: string }
 /** What the app needs to place annotations on the drawn sheet: the views, what can be picked in each, and each
  *  dimension's state. */
-export interface SheetInfo { views: SheetViewInfo[]; picks: Record<string, PickTarget[]>; dimensions: DimensionStatus[] }
+export interface SheetInfo { views: SheetViewInfo[]; picks: Record<string, PickTarget[]>; dimensions: DimensionStatus[]; /** The sheet's size, paper units (1120 × 790, A4, unless laid out full size). */ size?: { w: number; h: number } }
 /** A shop drawing as the geometry backend returns it: the sheet, the cut list, and the sheet's annotation info. */
-export interface ShopDrawing { /** Who the drawing credits as its designer. */ designer?: string; /** What its lengths are rounded to. */ round?: DrawingRound; svg: string; parts: CutPart[]; sheet: SheetInfo; /** The units the sheet is written in. */ units?: DrawingUnits; pattern?: PatternSet & { view: ViewDir } }
+export interface ShopDrawing { /** Who the drawing credits as its designer. */ designer?: string; /** What its lengths are rounded to. */ round?: DrawingRound; svg: string; parts: CutPart[]; sheet: SheetInfo; /** The units the sheet is written in. */ units?: DrawingUnits; pattern?: PatternSet & { view?: ViewDir } }
 
 /** A view before it is placed. Detail views carry their base view's lines and caps, unclipped, and `clip`. */
 interface ViewDraft {
@@ -344,14 +356,14 @@ const HATCH_PAPER = 2.5 * PAPER_PER_MM;
 
 /** The print check: a bar that is 50 mm (or 2 in) long when the sheet prints at 100 % on A4, ticked every 10 mm
  *  (1/2 in), with what it should measure beside it. Top-left of the sheet, at (x, y) in paper units. */
-export function printCheckSvg(x: number, y: number, units: DrawingUnits): string {
+export function printCheckSvg(x: number, y: number, units: DrawingUnits, fullSize = false): string {
   const inch = units === "in", len = (inch ? 50.8 : 50) * PAPER_PER_MM, n = inch ? 4 : 5;
   const out = [`<g class="print-check">`, `<line x1="${r1(x)}" y1="${r1(y + 8)}" x2="${r1(x + len)}" y2="${r1(y + 8)}" stroke="#111" stroke-width="0.8"/>`];
   for (let i = 0; i <= n; i++) {
     const tx = r1(x + (len * i) / n), tall = i === 0 || i === n || (inch && i === 2);
     out.push(`<line x1="${tx}" y1="${r1(y + (tall ? 1 : 4))}" x2="${tx}" y2="${r1(y + 8)}" stroke="#111" stroke-width="0.8"/>`);
   }
-  out.push(`<text x="${r1(x + len + 8)}" y="${r1(y + 8)}" font-size="10" fill="#555">Print check: this bar is ${inch ? "2 in" : "50 mm"} when printed at 100 % on A4</text>`, `</g>`);
+  out.push(`<text x="${r1(x + len + 8)}" y="${r1(y + 8)}" font-size="10" fill="#555">Print check: this bar is ${inch ? "2 in" : "50 mm"} when printed at 100 %${fullSize ? "" : " on A4"}</text>`, `</g>`);
   return out.join("");
 }
 
@@ -477,16 +489,27 @@ export function drawingSheet(doc: CadDocument, scope: Scope, opts: SheetOptions 
   // sheet layout (mm of paper). A4 landscape-ish; the views are scaled to fit the drawing area and centred in
   // it. The cut list goes under the views or, when that leaves them bigger (a long list, a wide model), in a
   // column on the right: whichever uses the sheet better. Sections and details go in rows under the front view.
-  const SHEET_W = 1120, SHEET_H = 790, M = 30, GAP = 40, TITLE_H = 44, ROW = 18;
+  const M = 30, GAP = 40, TITLE_H = 44, ROW = 18;
   const cutRows = cutList(doc, scope, solids);
   const tableH = 18 + 24 + (cutRows.length + 1) * ROW + 10; // its heading, the header row, the rows
   const W = (v: ViewDraft) => v.frameBox.maxU - v.frameBox.minU, H = (v: ViewDraft) => v.frameBox.maxV - v.frameBox.minV;
   const extras = drafts.filter((v) => v.kind !== "ortho");
-  const layout = sheetLayout({
-    sheet: { w: SHEET_W, h: SHEET_H }, margin: M, gap: GAP, titleH: TITLE_H, tableH,
+  /** The layout on a sheet `f` times A4 (the same proportions). */
+  const layoutAt = (f: number) => sheetLayout({
+    sheet: { w: 1120 * f, h: 790 * f }, margin: M, gap: GAP, titleH: TITLE_H, tableH,
     views: { fW: W(front), fH: H(front), rW: right ? W(right) : 0, tH: top ? H(top) : 0 },
     extras: extras.map((v) => ({ w: W(v) * v.zoom, h: H(v) * v.zoom })),
   });
+  // Full size: the sheet grows (or shrinks) until its views come out at 1 : 1, a paper unit staying 1/PAPER_PER_MM
+  // mm, so text, arrows and the cut list keep their printed size. The views' scale grows with the sheet: bisection.
+  let sheetF = 1;
+  if (opts.fullSize) {
+    let lo = 0.1, hi = 80;
+    for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; if (layoutAt(mid).scale < PAPER_PER_MM) lo = mid; else hi = mid; }
+    sheetF = hi;
+  }
+  const SHEET_W = Math.round(1120 * sheetF * 10) / 10, SHEET_H = Math.round(790 * sheetF * 10) / 10;
+  const layout = layoutAt(sheetF);
   const origin = new Map<string, { x: number; y: number }>([["front", layout.front], ["top", layout.top], ["right", layout.right]]);
   extras.forEach((v, i) => origin.set(v.id, layout.extras[i]));
   const views: SheetViewInfo[] = drafts.map((v) => {
@@ -587,9 +610,9 @@ export function drawingSheet(doc: CadDocument, scope: Scope, opts: SheetOptions 
   // the views' scale as the sheet prints on A4 ("1 : 1.9", "2 : 1"; details and sections say their own)
   const k = layout.scale / PAPER_PER_MM, ratio = (x: number) => String(+x.toFixed(x < 10 ? 1 : 0));
   const scaleText = Math.abs(k - 1) < 0.005 ? "1 : 1" : k < 1 ? `1 : ${ratio(1 / k)}` : `${ratio(k)} : 1`;
-  parts.push(`<text x="${SHEET_W - M}" y="${M + 22}" text-anchor="end" font-size="11" fill="#555">Third-angle projection · units ${esc(units)}${roundText(units, round) ? `, to the nearest ${roundText(units, round)}` : ""} · scale ${scaleText} on A4 · generated from the parametric model</text>`);
+  parts.push(`<text x="${SHEET_W - M}" y="${M + 22}" text-anchor="end" font-size="11" fill="#555">Third-angle projection · units ${esc(units)}${roundText(units, round) ? `, to the nearest ${roundText(units, round)}` : ""} · scale ${scaleText}${opts.fullSize ? " (full size)" : " on A4"} · generated from the parametric model</text>`);
   if (doc.drawing?.designer) parts.push(`<text class="designer" x="${SHEET_W - M}" y="${M + 37}" text-anchor="end" font-size="11" fill="#111">Designed by ${esc(doc.drawing.designer)}</text>`);
-  parts.push(printCheckSvg(M, M - 8, units));
+  parts.push(printCheckSvg(M, M - 8, units, !!opts.fullSize));
   parts.push(`</svg>`);
-  return { svg: parts.join("\n"), sheet: { views, picks, dimensions: statuses } };
+  return { svg: parts.join("\n"), sheet: { views, picks, dimensions: statuses, size: { w: SHEET_W, h: SHEET_H } } };
 }

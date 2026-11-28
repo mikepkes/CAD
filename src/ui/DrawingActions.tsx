@@ -39,7 +39,7 @@ export function UnitsToggle(p: { units: DrawingUnits }) {
 
 /** The drawing's downloads. Each is a button named for what it saves; the toast (a live region) says when it has. */
 export function DrawingDownloads(p: { svg: string; title: string; parts: CutPart[]; units: DrawingUnits }) {
-  const [busy, setBusy] = useState<"pdf" | "pattern" | null>(null);
+  const [busy, setBusy] = useState<"pdf" | "pattern" | "whole" | null>(null);
   const [paper, setPaper] = useState<PaperId | null>(null); // null: the units' own (Letter for inches, A4 for mm)
   const sheets = paper ?? paperFor(p.units);
   const file = drawingFile(p.title);
@@ -53,12 +53,13 @@ export function DrawingDownloads(p: { svg: string; title: string; parts: CutPart
       .catch(failed("PDF"))
       .finally(() => setBusy(null));
   };
-  const pattern = () => {
-    setBusy("pattern");
-    useStore.getState().drawingPattern({ paper: sheets })
+  /** The full-size pattern (one view's outline), or with `whole` the whole drawing at full size. */
+  const pattern = (whole = false) => {
+    setBusy(whole ? "whole" : "pattern");
+    useStore.getState().drawingPattern(whole ? { paper: sheets, whole } : { paper: sheets })
       .then(async (set) => {
-        const name = `${file}-full-size-${sheets}.pdf`;
-        saveBlob(name, await pagesPdf(set.pages, `${p.title}: full-size pattern`));
+        const name = `${file}-full-size-${whole ? "drawing-" : ""}${sheets}.pdf`;
+        saveBlob(name, await pagesPdf(set.pages, `${p.title}: full-size ${whole ? "drawing" : "pattern"}`));
         const n = set.pages.length;
         said(n > 1 ? `Saved ${name}: ${n} sheets (${set.cols} across, ${set.rows} down) to join at the lettered marks. Print at 100 %.` : `Saved ${name}: one sheet. Print at 100 % and check its rulers.`);
       })
@@ -70,7 +71,8 @@ export function DrawingDownloads(p: { svg: string; title: string; parts: CutPart
     <span className="drawing-downloads" role="group" aria-label="Download the drawing">
       <Button size="sm" accent disabled={!!busy} onClick={pdf} title="The sheet as a one-page PDF (A4 landscape)">{busy === "pdf" ? "Making PDF…" : "Download PDF"}</Button>
       <span className="drawing-pattern">
-        <Button size="sm" disabled={!!busy} onClick={pattern} title="The largest view at true size, to print, cut out and trace. Tiled over several sheets with registration marks when it is larger than one; every sheet carries rulers to check the print's scale.">{busy === "pattern" ? "Making pattern…" : "Full-size pattern (PDF)"}</Button>
+        <Button size="sm" disabled={!!busy} onClick={() => pattern()} title="The largest view at true size, to print, cut out and trace. Tiled over several sheets with registration marks when it is larger than one; every sheet carries rulers to check the print's scale.">{busy === "pattern" ? "Making pattern…" : "Full-size pattern (PDF)"}</Button>
+        <Button size="sm" disabled={!!busy} onClick={() => pattern(true)} title="This whole drawing with its views at 1 : 1: dimensions, details and the cut list included. Tiled over as many sheets as it takes, with registration marks to join them and rulers to check the print's scale.">{busy === "whole" ? "Making drawing…" : "Full-size drawing (PDF)"}</Button>
         <select className="k-select drawing-paper-size" aria-label="Paper for the full-size pattern" value={sheets} onChange={(e) => setPaper(e.target.value as PaperId)}>
           {(Object.keys(PAPERS) as PaperId[]).map((k) => <option key={k} value={k}>{PAPERS[k].name}</option>)}
         </select>

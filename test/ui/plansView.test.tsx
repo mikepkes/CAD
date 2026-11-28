@@ -46,7 +46,7 @@ describe("the viewer's plans page", () => {
   it("offers the PDF first, by name, and says when it has saved", async () => {
     show("in");
     const group = await screen.findByRole("group", { name: "Download the drawing" });
-    expect([...group.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Download PDF", "Full-size pattern (PDF)", "Download SVG", "Cut list (CSV)"]);
+    expect([...group.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Download PDF", "Full-size pattern (PDF)", "Full-size drawing (PDF)", "Download SVG", "Cut list (CSV)"]);
     fireEvent.click(screen.getByRole("button", { name: "Download PDF" }));
     await waitFor(() => expect(useStore.getState().toast).toEqual({ kind: "info", text: "Saved wooden-clip.pdf" }));
     expect(saveBlob).toHaveBeenCalledWith("wooden-clip.pdf", expect.any(Blob));
@@ -64,6 +64,10 @@ describe("the viewer's plans page", () => {
     expect(drawingPattern).toHaveBeenCalledWith({ paper: "letter" });
     expect(vi.mocked(pagesPdf).mock.calls[0][0]).toHaveLength(2);
     expect(useStore.getState().toast?.text).toMatch(/2 sheets \(2 across, 1 down\) to join at the lettered marks/);
+    // the whole drawing at full size, on the same paper
+    fireEvent.click(screen.getByRole("button", { name: "Full-size drawing (PDF)" }));
+    await waitFor(() => expect(saveBlob).toHaveBeenCalledWith("wooden-clip-full-size-drawing-letter.pdf", expect.any(Blob)));
+    expect(drawingPattern).toHaveBeenLastCalledWith({ paper: "letter", whole: true });
     fireEvent.change(paper, { target: { value: "a4" } });
     fireEvent.click(screen.getByRole("button", { name: "Full-size pattern (PDF)" }));
     await waitFor(() => expect(drawingPattern).toHaveBeenLastCalledWith({ paper: "a4" }));

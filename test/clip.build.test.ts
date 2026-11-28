@@ -10,7 +10,7 @@ import { serializeDocument } from "../src/core/persistence";
 import { collideFeatures, evaluateFeatures, GeometryCache } from "../src/core/features";
 import { placeComponentSketches } from "../src/core/recompute";
 import { resolveParameters } from "../src/core/parameters";
-import { cutList, drawingModel, drawingSheet, fullSizePattern } from "../src/core/drawings";
+import { cutList, drawingModel, drawingSheet, fullSizeDrawing, fullSizePattern } from "../src/core/drawings";
 import { buildClip, annotateClip, CLIP } from "./clip.model";
 import type { CadSession } from "../src/core/command/session";
 
@@ -87,6 +87,22 @@ describe("wooden clip (laminated sticks + filler, sawn to a pattern)", () => {
     expect(pattern.pages[0].svg).toContain("outline 8 1/2 × 1 in");
     expect(pattern.pages[0].svg).toContain("full size 1 : 1 · designed by Keith Olive");
     if (OUT) pattern.pages.forEach((pg, i) => writeFileSync(`${OUT}/clip.pattern.${i + 1}.svg`, pg.svg));
+    // the whole drawing at full size: its views at 1 : 1 with the dimensions, details (2 : 1) and cut list, over
+    // as many Letter sheets as that takes, joined at registration marks
+    const b0 = built(s);
+    const whole = fullSizeDrawing(s.doc, b0.scope, {}, b0.solids, drawingModel(s.doc, b0.scope, cache));
+    expect(whole.pages.length).toBeGreaterThan(1);
+    expect(whole.pages.length).toBe(whole.cols * whole.rows);
+    expect(whole.reticles.length).toBeGreaterThan(0);
+    expect(whole.pages[0].svg).toContain("Wooden clip · full-size drawing, views 1 : 1 · designed by Keith Olive");
+    expect(whole.pages[0].svg).toContain("scale 1 : 1 (full size)");
+    expect(whole.pages[0].svg).toContain("DETAIL A (2×)");
+    // the front view is 8 1/2 in across on the drawing: its overall dimension's line is 215.9 mm of sheet
+    const full = drawingSheet(s.doc, b0.scope, { title: "Wooden clip", fullSize: true }, b0.solids, drawingModel(s.doc, b0.scope, cache));
+    const frontView = full.sheet.views.find((v) => v.id === "front")!;
+    expect(frontView.scale).toBeCloseTo(1120 / 297, 3);
+    expect(full.sheet.views.find((v) => v.kind === "detail")!.scale).toBeCloseTo(2 * 1120 / 297, 3);
+    if (OUT) whole.pages.forEach((pg, i) => writeFileSync(`${OUT}/clip.whole.${i + 1}.svg`, pg.svg));
     // a 12 in pair is longer than a sheet: two sheets, with registration marks in their overlap
     await s.dispatch("parameter.set", { name: "length", expression: "12" }); await s.recompute();
     const long = fullSizePattern(s.doc, built(s).scope, {}, built(s).solids);

@@ -634,7 +634,10 @@ pattern** PDF: the largest view at 1 : 1 on US Letter or A4, with a 100 mm and a
 3 in ruler on every sheet to check the printer didn't scale it. A view larger
 than one sheet is tiled over several that overlap by 15 mm, with matching
 lettered registration marks in the overlaps and a map of where each sheet goes
-(`src/core/patternPages.ts`; over MCP, `shop_drawing { units, pattern }`). The
+(`src/core/patternPages.ts`; over MCP, `shop_drawing { units, pattern }`). **Full-size
+drawing** does the same for the whole sheet: it is laid out again with its views
+at 1 : 1 (details at their own multiple), dimensions and cut list included, and
+tiled over as many sheets as that takes (`pattern: { whole: true }` over MCP). The
 sheet itself carries a print-check bar and the scale its views print at on A4.
 
 A **named choice** (an enum, such as the star box's print `material`) is a

@@ -463,10 +463,10 @@ export function createCadMcpServer(opts: PlaneGCSOptions = {}) {
           limit: { type: "number", description: "How many refs (default 40)." },
           svg: { type: "boolean" },
           units: { type: "string", enum: ["mm", "in"], description: "Write lengths in millimetres or inches (default the drawing's own)." },
-          pattern: { type: "object", description: "Also make the full-size pattern.", properties: { view: { type: "string", enum: ["front", "top", "right"] }, paper: { type: "string", enum: ["letter", "a4"] } } },
+          pattern: { type: "object", description: "Also make the full-size pattern.", properties: { view: { type: "string", enum: ["front", "top", "right"] }, paper: { type: "string", enum: ["letter", "a4"] }, whole: { type: "boolean", description: "The whole drawing at full size (views at 1 : 1 with their dimensions, details and the cut list), tiled the same way, instead of one view's outline." } } },
         },
       },
-      handler: async (args: { view?: string; near?: { u: number; v: number }; limit?: number; svg?: boolean; units?: string; pattern?: { view?: string; paper?: string } }) => {
+      handler: async (args: { view?: string; near?: { u: number; v: number }; limit?: number; svg?: boolean; units?: string; pattern?: { view?: string; paper?: string; whole?: boolean } }) => {
         await ensureKernel();
         const doc = session.doc;
         const d = await geometry.drawing(doc, { title: doc.drawing?.title ?? "Shop drawing", units: args.units, ...(args.pattern ? { pattern: args.pattern } : {}) });
