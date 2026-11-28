@@ -7,7 +7,7 @@ import { useState } from "react";
 import { useStore } from "../model/store";
 import { Button, Pills } from "./kit/primitives";
 import type { CutPart } from "../core/drawings";
-import { lengthText, type DrawingUnits } from "../core/drawingAnnotations";
+import { lengthText, type DrawingRound, type DrawingUnits } from "../core/drawingAnnotations";
 import { PAPERS, paperFor, type PaperId } from "../core/patternPages";
 import { pagesPdf, saveBlob, sheetPdf } from "./pdf";
 
@@ -19,7 +19,7 @@ export function cutListCsv(parts: CutPart[], units: DrawingUnits = "mm"): string
 }
 
 /** A cut-list size as the sheet writes it: "100 × 100 × 750", "1/8 × 3/4 × 1 5/8". */
-export const partSize = (p: CutPart, units: DrawingUnits = "mm") => `${lengthText(p.thickness, units)} × ${lengthText(p.width, units)} × ${lengthText(p.length, units)}`;
+export const partSize = (p: CutPart, units: DrawingUnits = "mm", round?: DrawingRound) => `${lengthText(p.thickness, units, round)} × ${lengthText(p.width, units, round)} × ${lengthText(p.length, units, round)}`;
 
 /** A file name from a drawing's title. */
 export const drawingFile = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "drawing";
@@ -82,7 +82,7 @@ export function DrawingDownloads(p: { svg: string; title: string; parts: CutPart
 }
 
 /** The cut list as a table, in the drawing's units. */
-export function CutListTable(p: { parts: CutPart[]; units: DrawingUnits }) {
+export function CutListTable(p: { parts: CutPart[]; units: DrawingUnits; round?: DrawingRound }) {
   return (
     <table>
       <caption className="sr-only">Cut list: each part, how many, and its finished size</caption>
@@ -90,7 +90,7 @@ export function CutListTable(p: { parts: CutPart[]; units: DrawingUnits }) {
       <tbody>
         {p.parts.map((row, i) => (
           // the same part and material can come twice in different sizes (two Pins): the row's place keeps keys unique
-          <tr key={`${i}:${row.part}:${row.material}`}><td>{row.part}<span className="k-dim"> · {row.material}</span></td><td>{row.qty}</td><td className="k-mono">{partSize(row, p.units)}</td></tr>
+          <tr key={`${i}:${row.part}:${row.material}`}><td>{row.part}<span className="k-dim"> · {row.material}</span></td><td>{row.qty}</td><td className="k-mono">{partSize(row, p.units, p.round)}</td></tr>
         ))}
       </tbody>
     </table>

@@ -1144,7 +1144,7 @@ export interface CadDocument {
   // ---- derived state (a cache, always reproducible from `operations`) ----
   /** The design publishes its shop drawing (drawing.publish): the customize
    *  viewer then offers it, with a PDF download. */
-  drawing?: { title: string; units?: "mm" | "in"; /** Who designed it: credited on the sheet and the pattern. */ designer?: string };
+  drawing?: { title: string; units?: "mm" | "in"; /** Who designed it: credited on the sheet and the pattern. */ designer?: string; /** What its lengths are rounded to: `in` a denominator (64 = nearest 1/64 in), `mm` an increment. */ round?: { in?: number; mm?: number } };
   /** What has been added to the shop drawing by hand (drawing.addDimension, drawing.addSection,
    *  drawing.addDetail): placed dimensions, section and detail views. */
   drafting?: Drafting;

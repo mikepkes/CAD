@@ -88,7 +88,7 @@ function drawingOf(doc: CadDocument, opts?: SheetOptions, cache?: GeometryCache)
   // the edges and vertices by name (what dimensions measure and the app picks) and the sections' cuts, replayed too
   const model = drawingModel(d, scope, cache);
   return {
-    ...drawingSheet(d, scope, opts, built, model), parts: cutList(d, scope, built), units: sheetUnits(d, opts?.units), ...(d.drawing?.designer ? { designer: d.drawing.designer } : {}),
+    ...drawingSheet(d, scope, opts, built, model), parts: cutList(d, scope, built), units: sheetUnits(d, opts?.units), ...(d.drawing?.designer ? { designer: d.drawing.designer } : {}), ...(d.drawing?.round ? { round: d.drawing.round } : {}),
     ...(opts?.pattern ? { pattern: fullSizePattern(d, scope, { title: opts.title, units: opts.units, ...opts.pattern }, built) } : {}),
   };
 }

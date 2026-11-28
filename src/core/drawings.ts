@@ -19,8 +19,8 @@ import { boundsOfShape, edgeLines, isKernelReady } from "./occ/kernel";
 import { namedTopology, sectionOfShape, type NamedEdge, type NamedVertex } from "./occ/drawing";
 import {
   ORTHO_FRAMES, DIM, HATCH_ANGLES, PAPER_PER_MM, angleArc, brokenDimSvg, clipToCircle, dimensionAnchor, dimensionSvg, dimensionText, edgeFeature,
-  drawingUnits, hatchSegments, lengthText, linearDimSvg, measureDimension, projectTo, sectionFrame, sectionLineSvg,
-  type DrawingUnits, type Feature2, type Measured, type P2, type Seg, type ViewFrame,
+  drawingUnits, hatchSegments, lengthText, linearDimSvg, roundText, measureDimension, projectTo, sectionFrame, sectionLineSvg,
+  type DrawingRound, type DrawingUnits, type Feature2, type Measured, type P2, type Seg, type ViewFrame,
 } from "./drawingAnnotations";
 import { patternPages, type PaperId, type PatternSet } from "./patternPages";
 import { invert, applyPoint, Rigid } from "../math/transform";
@@ -123,8 +123,8 @@ export function fullSizePattern(doc: CadDocument, scope: Scope, opts: { title?: 
   const views = (["front", "top", "right"] as ViewDir[]).map((dir) => { const segs = viewSegments(doc, scope, dir, solids), b = boundsOf(segs); return { dir, segs, area: segs.length ? (b.maxU - b.minU) * (b.maxV - b.minV) : -1 }; });
   const pick = views.find((v) => v.dir === opts.view && v.segs.length) ?? views.reduce((m, v) => (v.area > m.area ? v : m));
   const units = sheetUnits(doc, opts.units);
-  const paper: PaperId | undefined = opts.paper === "letter" || opts.paper === "a4" ? opts.paper : undefined;
-  return { ...patternPages(pick.segs, { title: opts.title ?? doc.drawing?.title ?? "Pattern", units, label: pick.dir[0].toUpperCase() + pick.dir.slice(1), ...(doc.drawing?.designer ? { designer: doc.drawing.designer } : {}), ...(paper ? { paper } : {}) }), view: pick.dir };
+    const paper: PaperId | undefined = opts.paper === "letter" || opts.paper === "a4" ? opts.paper : undefined;
+  return { ...patternPages(pick.segs, { title: opts.title ?? doc.drawing?.title ?? "Pattern", units, label: pick.dir[0].toUpperCase() + pick.dir.slice(1), ...(doc.drawing?.designer ? { designer: doc.drawing.designer } : {}), ...(doc.drawing?.round ? { round: doc.drawing.round } : {}), ...(paper ? { paper } : {}) }), view: pick.dir };
 }
 
 interface Box2 { minU: number; minV: number; maxU: number; maxV: number; }
@@ -315,7 +315,7 @@ export interface DimensionStatus { id: string; view: string; kind: DimensionKind
  *  dimension's state. */
 export interface SheetInfo { views: SheetViewInfo[]; picks: Record<string, PickTarget[]>; dimensions: DimensionStatus[] }
 /** A shop drawing as the geometry backend returns it: the sheet, the cut list, and the sheet's annotation info. */
-export interface ShopDrawing { /** Who the drawing credits as its designer. */ designer?: string; svg: string; parts: CutPart[]; sheet: SheetInfo; /** The units the sheet is written in. */ units?: DrawingUnits; pattern?: PatternSet & { view: ViewDir } }
+export interface ShopDrawing { /** Who the drawing credits as its designer. */ designer?: string; /** What its lengths are rounded to. */ round?: DrawingRound; svg: string; parts: CutPart[]; sheet: SheetInfo; /** The units the sheet is written in. */ units?: DrawingUnits; pattern?: PatternSet & { view: ViewDir } }
 
 /** A view before it is placed. Detail views carry their base view's lines and caps, unclipped, and `clip`. */
 interface ViewDraft {
@@ -378,6 +378,7 @@ export function drawingSheet(doc: CadDocument, scope: Scope, opts: SheetOptions 
   } finally { once?.clear(); }
   const title = opts.title ?? "Drawing";
   const units = sheetUnits(doc, opts.units);
+  const round = doc.drawing?.round;
 
   // ---- the views, before they are placed ----
   const drafts: ViewDraft[] = [];
@@ -456,7 +457,7 @@ export function drawingSheet(doc: CadDocument, scope: Scope, opts: SheetOptions 
       return { dim, view, measured: { ok: false, reason: missing, ...(anchor ? { at: [anchor[0] + (dim.offset?.u ?? 0), anchor[1] + (dim.offset?.v ?? 0)] as P2 } : {}) } };
     }
     const measured = measureDimension(dim.kind, fs as Feature2[], dim.offset, size, centre);
-    return { dim, view, measured, ...(measured.ok ? { text: dimensionText(dim.kind, measured.geom.value, dim.prefix, units) } : {}) };
+    return { dim, view, measured, ...(measured.ok ? { text: dimensionText(dim.kind, measured.geom.value, dim.prefix, units, round) } : {}) };
   });
   // a dimension's lines widen its view's frame (not a detail's: that is its circle)
   for (const p of placed) {
@@ -518,12 +519,12 @@ export function drawingSheet(doc: CadDocument, scope: Scope, opts: SheetOptions 
     if (v.id === "front") {
       const y = P([0, fb.minV])[1] + 18;
       const feet: [P2, P2] = [P([bx.minU, bx.minV]), P([bx.maxU, bx.minV])];
-      g.push(`<g class="dim dim-overall">${linearDimSvg(feet, [[feet[0][0], y], [feet[1][0], y]], dimensionText("horizontal", bx.maxU - bx.minU, "", units))}</g>`);
+      g.push(`<g class="dim dim-overall">${linearDimSvg(feet, [[feet[0][0], y], [feet[1][0], y]], dimensionText("horizontal", bx.maxU - bx.minU, "", units, round))}</g>`);
     }
     if (v.id === "front" || v.id === "right") {
       const x = P([fb.minU, 0])[0] - 18;
       const feet: [P2, P2] = [P([bx.minU, bx.minV]), P([bx.minU, bx.maxV])];
-      g.push(`<g class="dim dim-overall">${linearDimSvg(feet, [[x, feet[0][1]], [x, feet[1][1]]], dimensionText("vertical", bx.maxV - bx.minV, "", units))}</g>`);
+      g.push(`<g class="dim dim-overall">${linearDimSvg(feet, [[x, feet[0][1]], [x, feet[1][1]]], dimensionText("vertical", bx.maxV - bx.minV, "", units, round))}</g>`);
     }
     // the name under the view: under its overall dimension (the front), or clear of the extension lines of one
     // placed below it
@@ -576,7 +577,7 @@ export function drawingSheet(doc: CadDocument, scope: Scope, opts: SheetOptions 
   parts.push(`<line x1="${tb.x}" y1="${tY + 22}" x2="${tb.x + tb.w}" y2="${tY + 22}" stroke="#111" stroke-width="0.5"/>`);
   cutRows.forEach((row, i) => {
     const y = tY + 22 + (i + 1) * ROW;
-    const cells = [row.part, String(row.qty), row.material, lengthText(row.thickness, units), lengthText(row.width, units), lengthText(row.length, units)];
+    const cells = [row.part, String(row.qty), row.material, lengthText(row.thickness, units, round), lengthText(row.width, units, round), lengthText(row.length, units, round)];
     cells.forEach((c, j) => parts.push(`<text x="${colX[j]}" y="${y}" font-size="11" fill="#222">${esc(c)}</text>`));
   });
 
@@ -586,7 +587,7 @@ export function drawingSheet(doc: CadDocument, scope: Scope, opts: SheetOptions 
   // the views' scale as the sheet prints on A4 ("1 : 1.9", "2 : 1"; details and sections say their own)
   const k = layout.scale / PAPER_PER_MM, ratio = (x: number) => String(+x.toFixed(x < 10 ? 1 : 0));
   const scaleText = Math.abs(k - 1) < 0.005 ? "1 : 1" : k < 1 ? `1 : ${ratio(1 / k)}` : `${ratio(k)} : 1`;
-  parts.push(`<text x="${SHEET_W - M}" y="${M + 22}" text-anchor="end" font-size="11" fill="#555">Third-angle projection · units ${esc(units)} · scale ${scaleText} on A4 · generated from the parametric model</text>`);
+  parts.push(`<text x="${SHEET_W - M}" y="${M + 22}" text-anchor="end" font-size="11" fill="#555">Third-angle projection · units ${esc(units)}${roundText(units, round) ? `, to the nearest ${roundText(units, round)}` : ""} · scale ${scaleText} on A4 · generated from the parametric model</text>`);
   if (doc.drawing?.designer) parts.push(`<text class="designer" x="${SHEET_W - M}" y="${M + 37}" text-anchor="end" font-size="11" fill="#111">Designed by ${esc(doc.drawing.designer)}</text>`);
   parts.push(printCheckSvg(M, M - 8, units));
   parts.push(`</svg>`);

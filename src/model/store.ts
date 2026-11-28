@@ -39,7 +39,7 @@ import { resolveSketchPlane, makePlaneFromNormal, to2d } from "../geometry/plane
 import { CadDocument } from "../core/document";
 import { serializeDocument, deserializeDocument } from "../core/persistence";
 import type { CutPart, SheetInfo, ShopDrawing } from "../core/drawings";
-import type { DrawingUnits } from "../core/drawingAnnotations";
+import type { DrawingRound, DrawingUnits } from "../core/drawingAnnotations";
 import { pickItems, sketchPickItems, type PickItem } from "./pickMenu";
 import { exampleTitle, exampleUrl } from "./examples";
 import { expressionProblem, parameterAssignment } from "../core/expressionCheck";
@@ -440,7 +440,7 @@ export interface AppState {
   exportSolid: (format: "stl" | "step" | "3mf") => Promise<void>;
   /** The open shop drawing (third-angle sheet + cut list, and where its views are and what can be dimensioned
    *  on them), null when closed; `loading` while it is made. */
-  drawing: { svg: string; parts: CutPart[]; title: string; sheet?: SheetInfo; units?: DrawingUnits; designer?: string } | { loading: true } | null;
+  drawing: { svg: string; parts: CutPart[]; title: string; sheet?: SheetInfo; units?: DrawingUnits; designer?: string; round?: DrawingRound } | { loading: true } | null;
   /** The units the person chose for the drawing (US inches or metric), null for the design's own
    *  (doc.drawing.units, else mm). A viewing choice: not saved with the model. */
   drawingUnits: DrawingUnits | null;
@@ -1648,7 +1648,7 @@ export const useStore = create<AppState>((set, get) => {
       if (!(opts?.refresh && open && "svg" in open)) set({ drawing: { loading: true } });
       try {
         const r = await geometry.drawing(doc, { title, units: get().drawingUnits ?? doc.drawing?.units });
-        if (get().drawing && seq === drawingSeq) set({ drawing: { svg: r.svg, parts: r.parts, sheet: r.sheet, units: r.units, title, ...(r.designer ? { designer: r.designer } : {}) } }); // still open, and still the latest
+        if (get().drawing && seq === drawingSeq) set({ drawing: { svg: r.svg, parts: r.parts, sheet: r.sheet, units: r.units, title, ...(r.designer ? { designer: r.designer } : {}), ...(r.round ? { round: r.round } : {}) } }); // still open, and still the latest
       } catch (e) {
         if (seq === drawingSeq) set({ drawing: null, toast: { kind: "error", text: `Drawing failed: ${(e as Error).message}` } });
       }

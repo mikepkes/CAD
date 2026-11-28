@@ -51,7 +51,7 @@ export function PlansView(p: { title: string }) {
             dangerouslySetInnerHTML={{ __html: drawing.svg }} />
           <section className="plans-parts drawing-parts" aria-label="Cut list">
             <h3 className="k-label">Cut list</h3>
-            <CutListTable parts={drawing.parts} units={units} />
+            <CutListTable parts={drawing.parts} units={units} round={drawing.round} />
           </section>
         </div>
       )}
