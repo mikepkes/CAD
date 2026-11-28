@@ -99,7 +99,9 @@ export function CustomizeApp() {
         const kernel = ensureKernel();
         let text: string;
         try {
-          const resp = await fetch(r.url);
+          // the model file keeps its name between versions, so ask the server whether the cached copy is still
+          // current (a 304 if so) instead of showing an old model for as long as the cache allows
+          const resp = await fetch(r.url, { cache: "no-cache" });
           text = await resp.text();
           // a missing file comes back as a 404, or as the app's own page from a server that serves it for any path
           if (!resp.ok || /^\s*</.test(text)) { setFailure({ kind: "missing", example: r.example, url: r.url }); setState("error"); return; }
