@@ -1819,7 +1819,7 @@ export const useStore = create<AppState>((set, get) => {
     },
     openExample: async (name) => {
       try {
-        const resp = await fetch(exampleUrl(name));
+        const resp = await fetch(exampleUrl(name), { cache: "no-cache" });
         const text = await resp.text();
         if (!resp.ok || /^\s*</.test(text)) { bump({ toast: { kind: "error", text: `Couldn't find the example “${name}”.` } }); return; }
         await get().loadDocument(deserializeDocument(text));
