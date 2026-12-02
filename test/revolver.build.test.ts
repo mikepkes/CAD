@@ -119,6 +119,20 @@ describe("revolver cigarette holder", () => {
     expect(through[0].volume).toBeGreaterThan(1);
   }, 300000);
 
+  it("keeps the button's bar straight: a rail on the tray floor in a groove under the bar, through the whole stroke", async () => {
+    // pushed sideways by more than the groove's 0.2 mm of clearance, the bar would be in the rail: at rest and pressed
+    for (const t of [0, 0.5]) for (const dy of [-0.5, 0.5]) {
+      const f = await forkSession(s);
+      const slide = Object.values(f.doc.joints ?? {}).find((j) => j.name === "Button in the tray")!;
+      const edit = f.timeline.find((o) => o.type === "joint.create" && o.createdIds?.includes(slide.id))!;
+      expect((await f.editOperation(edit.opId, { ...edit.params, baseOrigin: { x: 0, y: dy, z: 0 } })).ok).toBe(true);
+      const scope = await pose(f, t);
+      const hit = collideFeatures(f.doc, scope).overlaps.filter((o) => o.a === "Tray" && o.b === "Button bar");
+      expect(hit.length, `t ${t}, pushed ${dy}`).toBe(1);
+      expect(hit[0].volume).toBeGreaterThan(5); // along most of the rail, not a corner
+    }
+  }, 120000);
+
   it("writes the print files: each part alone, as it goes on the bed", async () => {
     const scope = await pose(s, 0);
     const { bodies } = evaluateBodies(s.doc, scope);

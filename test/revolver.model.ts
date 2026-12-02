@@ -1,8 +1,9 @@
 // A revolver-style cigarette holder: a six-chamber cylinder on a tray, turned one chamber per press of a
 // button, the cigarette that comes to the front rising as it arrives. Four printed parts, no hardware:
 //
-//   Frame     the tray, a split snap post the cylinder turns on, a rib the return spring bears on, and a
-//             one-way stop pawl (a flexing arm) that keeps the cylinder from turning back
+//   Frame     the tray, a split snap post the cylinder turns on, a rail that keeps the button's bar straight,
+//             a rib the return spring bears on, and a one-way stop pawl (a flexing arm) that keeps the
+//             cylinder from turning back
 //   Button    a bar through the tray wall; a thin pawl arm with a hook that pulls a peg round as the bar is
 //             pushed (in tension, so it can't buckle away), and a leaf spring that returns the bar
 //   Deck      a plate over the mechanism that the cigarettes stand on, with a ramped bump at the front: the
@@ -41,6 +42,8 @@ export const R = {
   // button
   travel: 7, slack: 0.8, hookX: -5.1, barY0: -14.3, barY1: -10.5, armTop: -7.9, armT: 0.8, hookTop: -5.25, armRoot: 19.6,
   blockX: 23.6, leafTipY: 18.5, leafEndY: 21.5, leafT: 1,
+  // the rail under the bar: its centre line, width and height
+  railY: -12.4, railW: 1.2, railH: 1.2,
   // stop pawl
   stopFace: -1.6, stopArmY: 7.9, stopT: 1, stopRoot: -27, stopBottom: 5.2,
   // cigarette (king size)
@@ -170,6 +173,9 @@ export async function buildRevolver(s: CadSession): Promise<RevolverIds> {
   await discs(frame, "Spring rib nose", [[ribX, R.leafTipY]], 1, R.floor - 0.2, R.tallTop - R.floor + 0.2, "join");
   // the stop pawl: a root on the end wall, an arm clear of the floor, a tooth that drops behind a peg
   await box(frame, "Stop pawl root", xi0 - 0.4, R.stopArmY - 0.8, R.stopRoot, R.stopArmY + R.stopT + 1.7, R.floor - 0.2, R.mechTop - R.floor + 0.2, "join");
+  // a rail along the floor that a groove under the button's bar rides on: it keeps the bar straight (the notch
+  // alone would let the far end swing, and the return spring pushes well off the bar's line)
+  await box(frame, "Button rail", xi0 - 0.3, R.railY - R.railW / 2, xi1 - 4.6, R.railY + R.railW / 2, R.floor - 0.2, R.railH + 0.2, "join");
   // a ledge along each side wall for the deck to lie on, with a stop at its end to keep the deck from sliding
   for (const sy of [-1, 1]) {
     const [ya, yb] = sy < 0 ? [-yi - 0.3, -yi + 1.2] : [yi - 1.2, yi + 0.3];
@@ -256,6 +262,9 @@ export async function buildRevolver(s: CadSession): Promise<RevolverIds> {
     const under: [X, X][] = [...xs].reverse().map((x) => [x, `${R.armTop - R.armT} - ${drop(x)}`]);
     await poly(button, "Pawl", [...top, ...hook, ...under], R.floor, mech, "join");
   }
+
+  // the groove under the bar, end to end, for the tray's rail (0.2 mm clear each side and above)
+  await box(button, "Rail groove", -48, R.railY - R.railW / 2 - 0.2, R.blockX + 0.5, R.railY + R.railW / 2 + 0.2, R.floor - 0.5, R.railH + 0.7, "cut");
 
   // ---- cigarettes: reference parts in the chambers, turning with the cylinder -----------------------
   const [paper] = await dis(s, "material.create", { name: "Cigarette paper", kind: "painted", color: "#f1eee6", roughness: 0.9 });
