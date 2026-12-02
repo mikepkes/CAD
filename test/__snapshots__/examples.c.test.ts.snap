@@ -208,7 +208,7 @@ exports[`bundled examples > public/examples/gimbal.json > replays, builds on bot
 exports[`bundled examples > public/examples/revolver.json > replays, builds on both geometry paths, and matches its snapshot 1`] = `
 [
   {
-    "body": "ext1050",
+    "body": "ext1160",
     "max": [
       14.3,
       9.9,
@@ -223,7 +223,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 2962.6,
   },
   {
-    "body": "ext1060",
+    "body": "ext1170",
     "max": [
       14.3,
       9.9,
@@ -238,7 +238,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 1051.2,
   },
   {
-    "body": "ext1079",
+    "body": "ext1189",
     "max": [
       3.9,
       15.9,
@@ -253,7 +253,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 2962.6,
   },
   {
-    "body": "ext1089",
+    "body": "ext1199",
     "max": [
       3.9,
       15.9,
@@ -268,7 +268,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 1051.2,
   },
   {
-    "body": "ext1108",
+    "body": "ext1218",
     "max": [
       -6.5,
       9.9,
@@ -283,7 +283,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 2962.6,
   },
   {
-    "body": "ext1118",
+    "body": "ext1228",
     "max": [
       -6.5,
       9.9,
@@ -298,7 +298,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 1051.2,
   },
   {
-    "body": "ext1137",
+    "body": "ext1247",
     "max": [
       -6.5,
       -2.1,
@@ -313,7 +313,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 2962.6,
   },
   {
-    "body": "ext1147",
+    "body": "ext1257",
     "max": [
       -6.5,
       -2.1,
@@ -328,7 +328,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 1051.2,
   },
   {
-    "body": "ext1166",
+    "body": "ext1276",
     "max": [
       3.9,
       -8.1,
@@ -343,7 +343,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 2962.6,
   },
   {
-    "body": "ext1176",
+    "body": "ext1286",
     "max": [
       3.9,
       -8.1,
@@ -358,7 +358,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 1051.2,
   },
   {
-    "body": "ext1195",
+    "body": "ext1305",
     "max": [
       14.3,
       -2.1,
@@ -373,7 +373,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 2962.6,
   },
   {
-    "body": "ext1205",
+    "body": "ext1315",
     "max": [
       14.3,
       -2.1,
@@ -388,7 +388,22 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 1051.2,
   },
   {
-    "body": "ext444",
+    "body": "ext443",
+    "max": [
+      2.6,
+      14,
+      8.6,
+    ],
+    "min": [
+      -31.4,
+      4,
+      3,
+    ],
+    "name": "Stop pawl",
+    "volume": 449.2,
+  },
+  {
+    "body": "ext554",
     "max": [
       18.5,
       18.5,
@@ -403,7 +418,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 41548.1,
   },
   {
-    "body": "ext682",
+    "body": "ext792",
     "max": [
       18.8,
       22.3,
@@ -418,7 +433,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 3532.3,
   },
   {
-    "body": "ext731",
+    "body": "ext841",
     "max": [
       23.6,
       21.5,
@@ -433,7 +448,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 2109.7,
   },
   {
-    "body": "ext82",
+    "body": "ext87",
     "max": [
       37,
       25,
@@ -445,7 +460,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
       0,
     ],
     "name": "Tray",
-    "volume": 17758.5,
+    "volume": 17636.9,
   },
 ]
 `;

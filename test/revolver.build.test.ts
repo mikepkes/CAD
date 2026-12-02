@@ -41,7 +41,7 @@ describe("revolver cigarette holder", () => {
     await s.recompute();
   }, 120000);
 
-  it("builds the committed example: four parts to print, and the cigarettes they hold", async () => {
+  it("builds the committed example: five parts to print, and the cigarettes they hold", async () => {
     // as generated, before any test poses it (a pose is a parameter.set step, which would be saved with it)
     const scope = resolveParameters(s.doc.parameters).scope;
     placeComponentSketches(s.doc, scope);
@@ -50,7 +50,8 @@ describe("revolver cigarette holder", () => {
     expectCommittedExample(s, "revolver");
     for (const k of Object.values(s.doc.sketches)) expect(k.status.conflicting, k.name).toBe(false);
     const solids = Object.values(evaluateFeatures(s.doc, scope)).filter((b) => b.mesh);
-    expect(solids.map((b) => b.name)).toEqual(["Tray", "Cylinder body", "Deck", "Button bar", ...Array.from({ length: 6 }, (_, k) => [`Cigarette ${k + 1}`, `Filter tip ${k + 1}`]).flat()]);
+    expect(solids.map((b) => b.name).slice(0, 5).sort()).toEqual(["Button bar", "Cylinder body", "Deck", "Stop pawl", "Tray"]);
+    expect(solids.map((b) => b.name).slice(5)).toEqual([...Array.from({ length: 6 }, (_, k) => [`Cigarette ${k + 1}`, `Filter tip ${k + 1}`]).flat()]);
     for (const b of solids) expect(b.error, b.name).toBeUndefined();
     // assembled and at rest, nothing overlaps (the cigarettes stand in their chambers)
     expect(collideFeatures(s.doc, scope).overlaps).toEqual([]);
@@ -140,7 +141,7 @@ describe("revolver cigarette holder", () => {
       const byName = (n: string) => bodies.find((b) => b.name === n)!.shape;
       // the frame and the button print as they sit; the cylinder muzzle down, so its ratchet is on top
       const flipped = rotateShape(byName("Cylinder body"), 180, { x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 });
-      const plates = { frame: byName("Tray"), button: byName("Button bar"), deck: byName("Deck"), cylinder: flipped };
+      const plates = { frame: byName("Tray"), button: byName("Button bar"), "stop-pawl": byName("Stop pawl"), deck: byName("Deck"), cylinder: flipped };
       const sizes: Record<string, number[]> = {};
       for (const [name, shape] of Object.entries(plates)) {
         const b = boundsOfShape(shape);
@@ -152,7 +153,7 @@ describe("revolver cigarette holder", () => {
         onBed.delete();
       }
       flipped.delete();
-      expect(sizes).toEqual({ frame: [71, 50, 29.5], button: [70.6, 38.8, 9.5], deck: [50.1, 44.6, 7.6], cylinder: [37, 37, 80] });
+      expect(sizes).toEqual({ frame: [71, 50, 29.5], button: [70.6, 38.8, 9.5], "stop-pawl": [34, 10, 5.6], deck: [50.1, 44.6, 7.6], cylinder: [37, 37, 80] });
     } finally { for (const b of bodies) b.shape.delete(); }
   });
 });

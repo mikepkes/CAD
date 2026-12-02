@@ -1,9 +1,10 @@
 // A revolver-style cigarette holder: a six-chamber cylinder on a tray, turned one chamber per press of a
-// button, the cigarette that comes to the front rising as it arrives. Four printed parts, no hardware:
+// button, the cigarette that comes to the front rising as it arrives. Five printed parts, no hardware:
 //
 //   Frame     the tray, a split snap post the cylinder turns on, a rail that keeps the button's bar straight,
-//             a rib the return spring bears on, and a one-way stop pawl (a flexing arm) that keeps the
-//             cylinder from turning back
+//             a rib the return spring bears on, and a pocket for the stop pawl
+//   Stop pawl a one-way pawl (a root block, a flexing arm, a tooth) that keeps the cylinder from turning
+//             back: dropped into its pocket, with a post behind it so it can't be over-bent
 //   Button    a bar through the tray wall; a thin pawl arm with a hook that pulls a peg round as the bar is
 //             pushed (in tension, so it can't buckle away), and a leaf spring that returns the bar
 //   Deck      a plate over the mechanism that the cigarettes stand on, with a ramped bump at the front: the
@@ -54,6 +55,8 @@ export const R = {
 export const PAWL_RIDE: [number, number][] = [[-4.55, 0], [-4.4, 1.57], [-1.9, 1.57], [0.15, 0]];
 /** How far the stop pawl is lifted (mm) by the peg passing under it, by how far the cylinder has advanced (°). */
 export const STOP_RIDE: [number, number][] = [[8.5, 0], [32, 2.4], [36, 2.42], [41, 2.42], [48, 2.15], [52, 1.82], [56, 1.3], [58.5, 0.68], [58.95, 0]];
+/** The stop pawl's root block (x0, x1, y0, y1): against the end wall, the arm leaving its +X face. */
+export const STOP_BLOCK = [-31.4, -27, 4, 14];
 /** How high a cigarette's foot stands on the deck's bump (mm), by how far round from the front its chamber is (°):
  *  its edge meets the ramp 55° out and it is right up 26° out. */
 export const CIG_RIDE: [number, number][] = [[0, 6.05], [26.5, 6.05], [50, 1.15], [55, 0]];
@@ -81,7 +84,7 @@ async function dis(s: CadSession, type: string, params: Record<string, unknown>)
 type X = number | string;
 type Op = "new" | "join" | "cut";
 
-export interface RevolverIds { frame: string; cylinder: string; button: string; deck: string; bodies: { frame: string; cylinder: string; button: string; deck: string } }
+export interface RevolverIds { frame: string; cylinder: string; button: string; deck: string; stop: string; bodies: { frame: string; cylinder: string; button: string; deck: string; stop: string } }
 
 export async function buildRevolver(s: CadSession): Promise<RevolverIds> {
   const P = (name: string, expression: X, more: Record<string, unknown> = {}) => dis(s, "parameter.add", { name, expression: String(expression), ...more });
@@ -117,7 +120,8 @@ export async function buildRevolver(s: CadSession): Promise<RevolverIds> {
     await dis(s, "material.assign", { component: c, material });
     return c;
   };
-  const frame = await part("Frame", black), button = await part("Button", red), deck = await part("Deck", black), cylinder = await part("Cylinder", steel);
+  const [amber] = await pla("PLA, amber", "#d99a2b");
+  const frame = await part("Frame", black), button = await part("Button", red), stop = await part("Stop pawl", amber), deck = await part("Deck", black), cylinder = await part("Cylinder", steel);
 
   // ---- drawing helpers: a profile on the table plane, raised from z0 by h -------------------------------
   const base: Record<string, string> = {};
@@ -171,8 +175,17 @@ export async function buildRevolver(s: CadSession): Promise<RevolverIds> {
   const ribX = R.blockX + 0.15 + 1;
   await box(frame, "Spring rib", ribX - 1, R.leafTipY, ribX + 1, yi + 0.3, R.floor - 0.2, R.tallTop - R.floor + 0.2, "join");
   await discs(frame, "Spring rib nose", [[ribX, R.leafTipY]], 1, R.floor - 0.2, R.tallTop - R.floor + 0.2, "join");
-  // the stop pawl: a root on the end wall, an arm clear of the floor, a tooth that drops behind a peg
-  await box(frame, "Stop pawl root", xi0 - 0.4, R.stopArmY - 0.8, R.stopRoot, R.stopArmY + R.stopT + 1.7, R.floor - 0.2, R.mechTop - R.floor + 0.2, "join");
+  // the stop pawl's seat: a pocket against the end wall that its root block drops into (a fence each side, a
+  // keeper either side of the arm), and a post behind the arm's tip that stops it being bent past its working lift
+  {
+    const [bx0, bx1, by0, by1] = STOP_BLOCK, f = 1.2, z = R.floor - 0.2, h = R.mechTop - R.floor + 0.2;
+    await box(frame, "Stop pawl fence, back", xi0 - 0.3, by1 + 0.2, bx1 + 0.2 + f, by1 + 0.2 + f, z, h, "join");
+    await box(frame, "Stop pawl fence, front", xi0 - 0.3, by0 - 0.2 - f, bx1 + 0.2 + f, by0 - 0.2, z, h, "join");
+    await box(frame, "Stop pawl keeper, back", bx1 + 0.2, R.stopArmY + R.stopT + 1.7, bx1 + 0.2 + f, by1 + 0.3, z, h, "join");
+    await box(frame, "Stop pawl keeper, front", bx1 + 0.2, by0 - 0.3, bx1 + 0.2 + f, R.stopArmY - 1.7, z, h, "join");
+    const limit = R.stopArmY + R.stopT + Math.max(...STOP_RIDE.map((k) => k[1])) + 0.6;
+    await box(frame, "Stop pawl limit", R.stopFace - 2.4, limit, R.stopFace + 1.6, limit + 1.6, z, h, "join");
+  }
   // a rail along the floor that a groove under the button's bar rides on: it keeps the bar straight (the notch
   // alone would let the far end swing, and the return spring pushes well off the bar's line)
   await box(frame, "Button rail", xi0 - 0.3, R.railY - R.railW / 2, xi1 - 4.6, R.railY + R.railW / 2, R.floor - 0.2, R.railH + 0.2, "join");
@@ -182,14 +195,20 @@ export async function buildRevolver(s: CadSession): Promise<RevolverIds> {
     await box(frame, `Deck ledge ${sy < 0 ? "front" : "back"}`, xi0 - 0.3, ya, R.deckX + 1.6, yb, R.floor - 0.2, R.deckZ - R.floor + 0.2, "join");
     await box(frame, `Deck stop ${sy < 0 ? "front" : "back"}`, R.deckX + 0.1, ya, R.deckX + 1.6, yb, R.deckZ - 0.2, R.deckT + 0.2, "join");
   }
+  // ---- Stop pawl: a part of its own, printed flat ----------------------------------------------------
+  // A root block that drops into the frame's pocket (the deck holds it down), an arm, and a tooth that drops
+  // behind a peg. On its own it prints flat on the bed at full height, with no gap to bridge under the arm,
+  // and can be replaced, or printed in something tougher than the frame.
+  await box(stop, "Stop pawl", STOP_BLOCK[0], STOP_BLOCK[2], STOP_BLOCK[1], STOP_BLOCK[3], R.floor, R.mechTop - R.floor, "new");
   {
     const xs = [R.stopRoot - 0.5, R.stopRoot, ...Array.from({ length: 8 }, (_, k) => R.stopRoot + ((k + 1) / 8) * stopL)];
     const lift = (x: number) => `${n(bend((x - R.stopRoot) / stopL))}*ds`;
     const under: [X, X][] = xs.map((x) => [x, `${R.stopArmY} + ${lift(x)}`]);
     const over: [X, X][] = [...xs].reverse().map((x) => [x, `${R.stopArmY + R.stopT} + ${lift(x)}`]);
     const tooth: [X, X][] = [[R.stopFace, `${R.stopBottom} + ds`], [R.stopFace + 0.7, `${R.stopBottom} + ds`], [R.stopFace + 4.2, `${R.stopArmY} + ds`], [R.stopFace + 4.2, `${R.stopArmY + R.stopT} + ds`]];
-    await poly(frame, "Stop pawl", [...under, ...tooth, ...over], R.floor + 0.4, R.mechTop - R.floor - 0.4, "join");
+    await poly(stop, "Stop pawl arm", [...under, ...tooth, ...over], R.floor, R.mechTop - R.floor, "join");
   }
+
 
   // ---- Cylinder ---------------------------------------------------------------------------------
   await discs(cylinder, "Cylinder body", [[0, 0]], R.body, R.bodyZ, "length", "new");
@@ -291,6 +310,6 @@ export async function buildRevolver(s: CadSession): Promise<RevolverIds> {
   await dis(s, "intent.add", { label: "Pawl arm strain", lhs: "pawlStrain*100", op: "<=", rhs: "2", unit: "%" });
   await dis(s, "intent.add", { label: "Stop pawl strain", lhs: "stopStrain*100", op: "<=", rhs: "2", unit: "%" });
 
-  await dis(s, "document.describe", { title: "Revolver cigarette holder", description: "A six-chamber cylinder that turns one chamber per press of the button, lifting the cigarette that comes to the front. Four PLA parts that drop and snap together: no hardware. Drag Presses to work it." });
-  return { frame, cylinder, button, deck, bodies: { frame: base[frame], cylinder: base[cylinder], button: base[button], deck: base[deck] } };
+  await dis(s, "document.describe", { title: "Revolver cigarette holder", description: "A six-chamber cylinder that turns one chamber per press of the button, lifting the cigarette that comes to the front. Five PLA parts that drop and snap together: no hardware. Drag Presses to work it." });
+  return { frame, cylinder, button, deck, stop, bodies: { frame: base[frame], cylinder: base[cylinder], button: base[button], deck: base[deck], stop: base[stop] } };
 }
