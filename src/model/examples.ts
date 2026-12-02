@@ -14,6 +14,7 @@ export const EXAMPLES: ExampleInfo[] = [
   { name: "starbox", title: "Star box", blurb: "A snap-together box: two identical halves" },
   { name: "roubo", title: "Roubo workbench", blurb: "A full-size bench with a leg vise and a shop drawing" },
   { name: "clip", title: "Wooden clip", blurb: "A one-piece spring clip bandsawn from laminated sticks, with plans" },
+  { name: "revolver", title: "Revolver cigarette holder", blurb: "Six chambers, turned one per press: three snap-together prints" },
   { name: "clockwork", title: "Clockwork", blurb: "Every kind of gear, turned by one knob" },
   { name: "gyroscope", title: "Gyroscope", blurb: "Nested rings on pins, printed in one go" },
   { name: "bistable", title: "Bistable switch", blurb: "Curved beams that snap between two rests" },
