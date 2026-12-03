@@ -208,7 +208,7 @@ exports[`bundled examples > public/examples/gimbal.json > replays, builds on bot
 exports[`bundled examples > public/examples/revolver.json > replays, builds on both geometry paths, and matches its snapshot 1`] = `
 [
   {
-    "body": "ext1160",
+    "body": "ext1231",
     "max": [
       14.3,
       9.9,
@@ -223,7 +223,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 2962.6,
   },
   {
-    "body": "ext1170",
+    "body": "ext1241",
     "max": [
       14.3,
       9.9,
@@ -238,7 +238,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 1051.2,
   },
   {
-    "body": "ext1189",
+    "body": "ext1260",
     "max": [
       3.9,
       15.9,
@@ -253,7 +253,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 2962.6,
   },
   {
-    "body": "ext1199",
+    "body": "ext1270",
     "max": [
       3.9,
       15.9,
@@ -268,7 +268,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 1051.2,
   },
   {
-    "body": "ext1218",
+    "body": "ext1289",
     "max": [
       -6.5,
       9.9,
@@ -283,7 +283,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 2962.6,
   },
   {
-    "body": "ext1228",
+    "body": "ext1299",
     "max": [
       -6.5,
       9.9,
@@ -298,7 +298,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 1051.2,
   },
   {
-    "body": "ext1247",
+    "body": "ext1318",
     "max": [
       -6.5,
       -2.1,
@@ -313,7 +313,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 2962.6,
   },
   {
-    "body": "ext1257",
+    "body": "ext1328",
     "max": [
       -6.5,
       -2.1,
@@ -328,7 +328,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 1051.2,
   },
   {
-    "body": "ext1276",
+    "body": "ext1347",
     "max": [
       3.9,
       -8.1,
@@ -343,7 +343,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 2962.6,
   },
   {
-    "body": "ext1286",
+    "body": "ext1357",
     "max": [
       3.9,
       -8.1,
@@ -358,7 +358,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 1051.2,
   },
   {
-    "body": "ext1305",
+    "body": "ext1376",
     "max": [
       14.3,
       -2.1,
@@ -373,7 +373,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 2962.6,
   },
   {
-    "body": "ext1315",
+    "body": "ext1386",
     "max": [
       14.3,
       -2.1,
@@ -388,7 +388,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 1051.2,
   },
   {
-    "body": "ext443",
+    "body": "ext493",
     "max": [
       2.6,
       14,
@@ -403,7 +403,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 449.2,
   },
   {
-    "body": "ext554",
+    "body": "ext604",
     "max": [
       18.5,
       18.5,
@@ -418,7 +418,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 41548.1,
   },
   {
-    "body": "ext792",
+    "body": "ext842",
     "max": [
       18.8,
       22.3,
@@ -433,22 +433,22 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
     "volume": 3532.3,
   },
   {
-    "body": "ext841",
+    "body": "ext891",
     "max": [
       23.6,
-      21.5,
+      21.1,
       12.5,
     ],
     "min": [
-      -47,
+      -43.5,
       -17.3,
       3,
     ],
     "name": "Button bar",
-    "volume": 2109.7,
+    "volume": 1994.7,
   },
   {
-    "body": "ext87",
+    "body": "ext95",
     "max": [
       37,
       25,
@@ -460,7 +460,7 @@ exports[`bundled examples > public/examples/revolver.json > replays, builds on b
       0,
     ],
     "name": "Tray",
-    "volume": 17636.9,
+    "volume": 17663.3,
   },
 ]
 `;

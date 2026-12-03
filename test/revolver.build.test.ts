@@ -47,7 +47,7 @@ describe("revolver cigarette holder", () => {
     placeComponentSketches(s.doc, scope);
     expect(s.doc.operations.some((o) => o.type === "parameter.set")).toBe(false);
     if (OUT) writeFileSync(`${OUT}/revolver.vibecad.json`, serializeDocument(s.doc));
-    expectCommittedExample(s, "revolver");
+        expectCommittedExample(s, "revolver");
     for (const k of Object.values(s.doc.sketches)) expect(k.status.conflicting, k.name).toBe(false);
     const solids = Object.values(evaluateFeatures(s.doc, scope)).filter((b) => b.mesh);
     expect(solids.map((b) => b.name).slice(0, 5).sort()).toEqual(["Button bar", "Cylinder body", "Deck", "Stop pawl", "Tray"]);
@@ -58,7 +58,8 @@ describe("revolver cigarette holder", () => {
     // each flexing member stays within PLA's 2 % (the return spring is the one that works hardest)
     const checks = evaluateIntents(s.doc).results;
     expect(checks.map((r) => r.ok)).toEqual([true, true, true]);
-    expect(checks.map((r) => +r.lhs.toFixed(2))).toEqual([1.25, 0.31, 0.56]);
+    // measured from each spring's free shape: its preload and its working deflection together
+    expect(checks.map((r) => +r.lhs.toFixed(2))).toEqual([1.41, 0.44, 0.75]);
   });
 
   it("turns one chamber per press, and holds it while the button comes back", async () => {
@@ -69,14 +70,14 @@ describe("revolver cigarette holder", () => {
     expect(turned(s, ids, await pose(s, 0.75))).toBeCloseTo(60, 6); // coming back: the stop holds it
     for (const n of [1, 2, 5]) expect(turned(s, ids, await pose(s, n))).toBeCloseTo(60 * n, 6);
     expect(turned(s, ids, await pose(s, 6))).toBeCloseTo(0, 6);     // six presses: once round
-    // the first millimetre is slack: the hook reaches its peg, the cylinder hasn't moved
+    // the first 1.5 mm is slack (room for the hook to drop in behind its peg): the cylinder hasn't moved
     const slack = await pose(s, 0.04);
-    expect(slack.travel).toBeCloseTo(0.56, 9);
+    expect(slack.travel).toBeCloseTo(0.616, 9);
     expect(turned(s, ids, slack)).toBeCloseTo(0, 6);
     // the pawls flex only when they must: the hook on the way back, the stop on the way in
     expect((await pose(s, 0.25)).dp).toBe(0);
     expect((await pose(s, 0.25)).ds).toBeGreaterThan(1);
-    expect((await pose(s, 0.95)).dp).toBeGreaterThan(0.3);    // part-way up the peg
+    expect((await pose(s, 0.65)).dp).toBeGreaterThan(0.3);    // part-way up the peg
     expect((await pose(s, 0.8)).dp).toBeCloseTo(1.57, 9);     // right under it
     expect((await pose(s, 0.8)).ds).toBeCloseTo(0, 6);
     expect(Math.max(...Array.from({ length: 101 }, (_, k) => evaluate(ride("x", PAWL_RIDE), { x: -8 + k * 0.12 })))).toBeCloseTo(1.57, 9);
@@ -92,7 +93,7 @@ describe("revolver cigarette holder", () => {
     // at rest the one at the front (chamber 2, at +Y) stands 6 mm up on the bump; the rest are down on the deck
     expect(feet(await pose(s, 0))).toEqual([0, 6.05, 0, 0, 0, 0]);
     // half-way through the turn the one leaving is on its way down and the one coming is on its way up
-    const mid = feet(await pose(s, 0.25));
+    const mid = feet(await pose(s, 0.3));
     expect(mid[1]).toBeGreaterThan(1); expect(mid[1]).toBeLessThan(6);
     expect(mid[0]).toBeGreaterThan(1); expect(mid[0]).toBeLessThan(6);
     expect(mid.slice(2)).toEqual([0, 0, 0, 0]);
@@ -134,12 +135,35 @@ describe("revolver cigarette holder", () => {
     }
   }, 120000);
 
-  it("writes the print files: each part alone, as it goes on the bed", async () => {
-    const scope = await pose(s, 0);
-    const { bodies } = evaluateBodies(s.doc, scope);
+  it("stops at the end of the stroke, and its springs are loaded at rest", async () => {
+    const world = (scope: Record<string, number>) => resolveComponentWorld(s.doc, scope).get(ids.button)!.origin.x;
+    // right in, the thumb pad is on the tray's end wall: the stroke ends at `travel`, not past it
+    const scope = await pose(s, 0.5);
+    expect(world(scope)).toBeCloseTo(R.travel, 9);
+    const pad = Object.values(evaluateFeatures(s.doc, scope)).find((b) => b.name === "Button bar")!.bounds!.min.x + 1.8;
+    expect(pad).toBeCloseTo(R.x0, 6);
+    // at rest the return spring is already bent against its rib, and each pawl arm is sprung against its seat:
+    // printed (free), the spring is straight and the arms stand 0.8 mm past where their seats hold them
+    const rest = await pose(s, 0);
+    expect(rest.leafBack).toBe(R.leafPre);
+    const free = await forkSession(s);
+    await free.dispatch("parameter.set", { name: "free", expression: "1" });
+    const f = await pose(free, 0);
+    expect([f.leafBack, f.dpd, f.dsd]).toEqual([0, -R.hookPre, -R.stopPre]);
+    // (free, the arms are through their seats, and the stop's tooth is into the hub: that overlap is the preload)
+    const sprung = collideFeatures(free.doc, f).overlaps.map((o) => `${o.a} × ${o.b}`).sort();
+    expect(sprung).toEqual(["Stop pawl × Cylinder body", "Tray × Button bar", "Tray × Stop pawl"]);
+  }, 120000);
+
+  it("writes the print files: each part alone, as it goes on the bed, its springs unloaded", async () => {
+    await pose(s, 0);
+    const free = await forkSession(s);
+    await free.dispatch("parameter.set", { name: "free", expression: "1" });
+    const scope = await pose(free, 0);
+    const { bodies } = evaluateBodies(free.doc, scope);
     try {
       const byName = (n: string) => bodies.find((b) => b.name === n)!.shape;
-      // the frame and the button print as they sit; the cylinder muzzle down, so its ratchet is on top
+      // the cylinder goes muzzle down, so its ratchet is on top; the rest print as they sit
       const flipped = rotateShape(byName("Cylinder body"), 180, { x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 });
       const plates = { frame: byName("Tray"), button: byName("Button bar"), "stop-pawl": byName("Stop pawl"), deck: byName("Deck"), cylinder: flipped };
       const sizes: Record<string, number[]> = {};
@@ -153,7 +177,7 @@ describe("revolver cigarette holder", () => {
         onBed.delete();
       }
       flipped.delete();
-      expect(sizes).toEqual({ frame: [71, 50, 29.5], button: [70.6, 38.8, 9.5], "stop-pawl": [34, 10, 5.6], deck: [50.1, 44.6, 7.6], cylinder: [37, 37, 80] });
+      expect(sizes).toEqual({ frame: [71, 50, 29.5], button: [67.1, 38.4, 9.5], "stop-pawl": [34, 10, 5.6], deck: [50.1, 44.6, 7.6], cylinder: [37, 37, 80] });
     } finally { for (const b of bodies) b.shape.delete(); }
   });
 });

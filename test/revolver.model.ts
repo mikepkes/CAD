@@ -13,7 +13,7 @@
 //             down through the deck with six pegs: the ratchet. Snapped on last, it holds the deck and the
 //             button in
 //
-// One press: the hook takes up 1 mm of slack, then carries its peg from 120° before bottom centre to 60°
+// One press: the hook takes up 1.5 mm of slack, then carries its peg from 120° before bottom centre to 60°
 // after it: a chord of the peg circle, so 6.2 mm of travel is exactly 60°. Meanwhile the next peg lifts the stop
 // pawl and passes under it; at 60° the stop drops in behind. On the way back the hook's sloped back rides
 // over the following peg (the arm bends 1.6 mm) and drops in behind that, and the stop holds the cylinder.
@@ -41,8 +41,10 @@ export const R = {
   // deck: where it ends, its hole for the hub, and the bump (half-length, half-plateau, across, height)
   deckX: 18.8, deckHole: 7.7, bump: 6.3, plateau: 1.5, bumpY: [8.6, 14.6], rise: 6,
   // button
-  travel: 7, slack: 0.8, hookX: -5.1, barY0: -14.3, barY1: -10.5, armTop: -7.9, armT: 0.8, hookTop: -5.25, armRoot: 19.6,
-  blockX: 23.6, leafTipY: 18.5, leafEndY: 21.5, leafT: 1,
+  travel: 7.7, slack: 1.5, hookX: -5.85, barY0: -14.3, barY1: -10.5, armTop: -7.9, armT: 0.8, hookTop: -5.25, armRoot: 19.6,
+  blockX: 23.6, leafTipY: 18.5, leafEndY: 21.1, leafT: 0.9,
+  // preload: how far each spring is already bent when assembled and at rest (so it always pushes home)
+  leafPre: 2.5, hookPre: 0.8, stopPre: 0.8,
   // the rail under the bar: its centre line, width and height
   railY: -12.4, railW: 1.2, railH: 1.2,
   // stop pawl
@@ -100,17 +102,23 @@ export async function buildRevolver(s: CadSession): Promise<RevolverIds> {
   await P("push", "min(1, 2*f)", H);
   await P("ret", "max(0, 2*f - 1)", H);
   await P("travel", "S*(push - ret)", { ...H, description: "How far in the button is." });
+  await P("free", 0, { ...H, boolean: true, description: "1 draws the springs as they are printed, unloaded: the return spring straight, the two pawl arms sprung past their seats. 0 is assembled." });
   // the hook's face has carried its peg's centre to x = hookX + S*push + peg (+ 0.05 so they never quite
   // touch): on the peg circle that is asin(x / pegCircle) past bottom centre, from −30° to +30°
   await P("adv", `max(0, min(60, 30 + deg(asin(max(-0.5, min(0.5, (${n(R.hookX + R.peg + 0.05)} + S*push)/${R.pegCircle}))))))`, { ...H, description: "How far the cylinder has turned this press (°)." });
   await P("dp", `min(1, ret*1000) * (${ride(`(${R.hookX} + travel)`, PAWL_RIDE)})`, { ...H, description: "The hook's deflection as it rides back over a peg." });
   await P("ds", ride("adv", STOP_RIDE), { ...H, description: "The stop pawl's lift as a peg passes under it." });
+  // as drawn: from the assembled, seated shape; or, free, sprung past the seat by the preload
+  await P("dpd", `dp - ${R.hookPre}*free`, H);
+  await P("dsd", `ds - ${R.stopPre}*free`, H);
+  await P("leafBack", `travel + ${R.leafPre}*(1 - free)`, { ...H, description: "How far the return spring's tip is held back from its root." });
   // peak strains of the three flexing members (end-loaded cantilevers: 1.5·δ·t / L²)
-  const leafL = R.leafTipY - R.barY1, armL = R.armRoot - R.hookX, stopL = R.stopFace - R.stopRoot;
+  const footTop = R.barY0 + 1.5; // the return spring is fixed up to here
+  const leafL = R.leafTipY - footTop, armL = R.armRoot - R.hookX, stopL = R.stopFace - R.stopRoot;
   const pawlPeak = Math.max(...PAWL_RIDE.map((k) => k[1])), stopPeak = Math.max(...STOP_RIDE.map((k) => k[1]));
-  await P("leafStrain", `1.5*S*leafT/${n(leafL * leafL)}`, H);
-  await P("pawlStrain", n((1.5 * pawlPeak * R.armT) / (armL * armL)), H);
-  await P("stopStrain", n((1.5 * stopPeak * R.stopT) / (stopL * stopL)), H);
+  await P("leafStrain", `1.5*(S + ${R.leafPre})*leafT/${n(leafL * leafL)}`, H);
+  await P("pawlStrain", n((1.5 * (pawlPeak + R.hookPre) * R.armT) / (armL * armL)), H);
+  await P("stopStrain", n((1.5 * (stopPeak + R.stopPre) * R.stopT) / (stopL * stopL)), H);
 
   // ---- materials: PLA, printed flat -------------------------------------------------------------
   const pla = (name: string, color: string, finish = "matte") => dis(s, "material.create", { name, kind: "printed", color, finish, layerHeight: 0.2, printAxis: "z", youngsModulus: 3000, allowableStrain: 0.02, layerFactor: 0.5 });
@@ -172,7 +180,8 @@ export async function buildRevolver(s: CadSession): Promise<RevolverIds> {
   }
   await box(frame, "Post slot", -6, -R.slot / 2, 6, R.slot / 2, 9, R.postTop, "cut");
   // the rib the return spring bears on, with a rounded nose
-  const ribX = R.blockX + 0.15 + 1;
+  // (the rib stands `leafPre` inside where the straight spring's tip would be: the spring is bent at rest)
+  const ribX = R.blockX - R.leafPre + 0.15 + 1;
   await box(frame, "Spring rib", ribX - 1, R.leafTipY, ribX + 1, yi + 0.3, R.floor - 0.2, R.tallTop - R.floor + 0.2, "join");
   await discs(frame, "Spring rib nose", [[ribX, R.leafTipY]], 1, R.floor - 0.2, R.tallTop - R.floor + 0.2, "join");
   // the stop pawl's seat: a pocket against the end wall that its root block drops into (a fence each side, a
@@ -185,6 +194,10 @@ export async function buildRevolver(s: CadSession): Promise<RevolverIds> {
     await box(frame, "Stop pawl keeper, front", bx1 + 0.2, by0 - 0.3, bx1 + 0.2 + f, R.stopArmY - 1.7, z, h, "join");
     const limit = R.stopArmY + R.stopT + Math.max(...STOP_RIDE.map((k) => k[1])) + 0.6;
     await box(frame, "Stop pawl limit", R.stopFace - 2.4, limit, R.stopFace + 1.6, limit + 1.6, z, h, "join");
+    // seats: a post each pawl arm is sprung against, so its tooth sits at a set depth whatever the print's sag
+    // or creep. The stop pawl's is under its arm; the button's hook arm slides under its own.
+    await box(frame, "Stop pawl seat", -9, R.stopArmY - 1.2, -7, R.stopArmY - 0.02, z, h, "join");
+    await box(frame, "Hook seat", 5.5, R.armTop + 0.02, 7.5, R.armTop + 1.2, z, h, "join");
   }
   // a rail along the floor that a groove under the button's bar rides on: it keeps the bar straight (the notch
   // alone would let the far end swing, and the return spring pushes well off the bar's line)
@@ -202,10 +215,10 @@ export async function buildRevolver(s: CadSession): Promise<RevolverIds> {
   await box(stop, "Stop pawl", STOP_BLOCK[0], STOP_BLOCK[2], STOP_BLOCK[1], STOP_BLOCK[3], R.floor, R.mechTop - R.floor, "new");
   {
     const xs = [R.stopRoot - 0.5, R.stopRoot, ...Array.from({ length: 8 }, (_, k) => R.stopRoot + ((k + 1) / 8) * stopL)];
-    const lift = (x: number) => `${n(bend((x - R.stopRoot) / stopL))}*ds`;
+    const lift = (x: number) => `${n(bend((x - R.stopRoot) / stopL))}*dsd`;
     const under: [X, X][] = xs.map((x) => [x, `${R.stopArmY} + ${lift(x)}`]);
     const over: [X, X][] = [...xs].reverse().map((x) => [x, `${R.stopArmY + R.stopT} + ${lift(x)}`]);
-    const tooth: [X, X][] = [[R.stopFace, `${R.stopBottom} + ds`], [R.stopFace + 0.7, `${R.stopBottom} + ds`], [R.stopFace + 4.2, `${R.stopArmY} + ds`], [R.stopFace + 4.2, `${R.stopArmY + R.stopT} + ds`]];
+    const tooth: [X, X][] = [[R.stopFace, `${R.stopBottom} + dsd`], [R.stopFace + 0.7, `${R.stopBottom} + dsd`], [R.stopFace + 4.2, `${R.stopArmY} + dsd`], [R.stopFace + 4.2, `${R.stopArmY + R.stopT} + dsd`]];
     await poly(stop, "Stop pawl arm", [...under, ...tooth, ...over], R.floor, R.mechTop - R.floor, "join");
   }
 
@@ -257,17 +270,21 @@ export async function buildRevolver(s: CadSession): Promise<RevolverIds> {
 
   // ---- Button -----------------------------------------------------------------------------------
   const mech = R.mechTop - R.floor, tall = R.tallTop - R.floor;
-  await box(button, "Button bar", -46, R.barY0, R.armRoot, R.barY1, R.floor, mech, "new");
-  await box(button, "Thumb pad", -47, R.barY0 - 3, -45.2, R.barY1 + 3, R.floor, tall, "join");
+  // the thumb pad meets the tray's end wall when the button is right in: the end of the stroke, exactly `travel`
+  const padX = R.x0 - R.travel;
+  await box(button, "Button bar", padX - 1.8, R.barY0, R.armRoot, R.barY1, R.floor, mech, "new");
+  await box(button, "Thumb pad", padX - 1.8, R.barY0 - 3, padX, R.barY1 + 3, R.floor, tall, "join");
   // out, the button stops on the end wall beside its notch
   await box(button, "Rest stop", xi0, R.barY1 - 0.5, xi0 + 3.6, R.barY1 + 3.5, R.floor, mech, "join");
-  await box(button, "Spring block", R.armRoot - 0.5, R.barY0, R.blockX, R.barY1, R.floor, tall, "join");
+  await box(button, "Spring block", R.armRoot - 0.5, R.barY0, R.blockX - 1.8, R.barY1, R.floor, tall, "join");
+  await box(button, "Spring foot", R.blockX - 2, R.barY0, R.blockX, footTop, R.floor, tall, "join");
   await box(button, "Pawl riser", R.armRoot, R.barY1 - 0.5, R.armRoot + 2, R.armTop, R.floor, mech, "join");
-  // the return spring: a leaf up from the block, its tip on the frame's rib. In the button's frame its root
+  // the return spring: a leaf up from a foot at the block's corner (clear of the block, for length), its tip on
+  // the frame's rib, which holds it bent `leafPre` at rest so it pushes the button right home. In the button's frame its root
   // moves with the button and its tip stays put, so the tip is `travel` behind.
   {
-    const ys = [R.barY1 - 0.5, R.barY1, ...Array.from({ length: 8 }, (_, k) => R.barY1 + ((k + 1) / 8) * leafL), R.leafEndY];
-    const back = (y: number) => `${n(bend((y - R.barY1) / leafL))}*travel`;
+    const ys = [R.barY0, footTop, ...Array.from({ length: 8 }, (_, k) => footTop + ((k + 1) / 8) * leafL), R.leafEndY];
+    const back = (y: number) => `${n(bend((y - footTop) / leafL))}*leafBack`;
     const right: [X, X][] = ys.map((y) => [`${R.blockX} - ${back(y)}`, y]);
     const left: [X, X][] = [...ys].reverse().map((y) => [`${R.blockX} - leafT - ${back(y)}`, y]);
     await poly(button, "Return spring", [...right, ...left], R.floor, tall, "join");
@@ -275,9 +292,9 @@ export async function buildRevolver(s: CadSession): Promise<RevolverIds> {
   // the pawl: a thin arm back from the riser, under the ratchet, to a hook with a square face and a sloped back
   {
     const xs = [R.armRoot + 0.5, R.armRoot, ...Array.from({ length: 8 }, (_, k) => R.armRoot - ((k + 1) / 8) * armL)];
-    const drop = (x: number) => `${n(bend((R.armRoot - x) / armL))}*dp`;
+    const drop = (x: number) => `${n(bend((R.armRoot - x) / armL))}*dpd`;
     const top: [X, X][] = xs.map((x) => [x, `${R.armTop} - ${drop(x)}`]);
-    const hook: [X, X][] = [[R.hookX, `${R.hookTop} - dp`], [R.hookX - 0.7, `${R.hookTop} - dp`], [R.hookX - 4.2, `${R.armTop} - dp`], [R.hookX - 4.2, `${R.armTop - R.armT} - dp`]];
+    const hook: [X, X][] = [[R.hookX, `${R.hookTop} - dpd`], [R.hookX - 0.7, `${R.hookTop} - dpd`], [R.hookX - 4.2, `${R.armTop} - dpd`], [R.hookX - 4.2, `${R.armTop - R.armT} - dpd`]];
     const under: [X, X][] = [...xs].reverse().map((x) => [x, `${R.armTop - R.armT} - ${drop(x)}`]);
     await poly(button, "Pawl", [...top, ...hook, ...under], R.floor, mech, "join");
   }
